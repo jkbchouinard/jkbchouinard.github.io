@@ -63,13 +63,14 @@ def make_markdown():
             return plain(tokens, i, options, env)
         n = env["cells"] = env.get("cells", -1) + 1
         cols, rows = int(attrs.get("cols", 80)), int(attrs.get("rows", 24))
+        detail = int(attrs.get("detail", 0))       # 0: let the plot decide
         setup = "setup" in attrs
         alt = html.escape(str(attrs.get("alt", "Plot drawn with text characters")), quote=True)
         plot = "" if setup else (
             f'<pre class="plot" role="img" aria-label="{alt}"></pre><div class="controls"></div>')
         return (
             f'<figure class="cell" data-cell="{n}" data-setup="{int(setup)}" data-cols="{cols}" '
-            f'data-rows="{rows}" style="--cols:{cols};--rows:{rows}">{plot}'
+            f'data-rows="{rows}" data-detail="{detail}" style="--cols:{cols};--rows:{rows}">{plot}'
             f'<pre class="error" role="alert" hidden></pre>'
             f'<details><summary>[{"Setup" if setup else "Source"}]</summary>'
             f'<pre class="src"><code>{html.escape(tok.content)}</code></pre></details></figure>\n')

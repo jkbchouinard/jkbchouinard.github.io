@@ -12,7 +12,8 @@ Text in Markdown. Inline math $x^2$, and display math:
 
 $$ \tau \dot{v} = -v + J $$
 
-<!-- Live cells share variables, in page order. cols/rows set the size. -->
+<!-- Live cells share variables, in page order. cols/rows set the size. detail=1..4 sets how fine
+     the plot body is (default: 2 for heatmaps, 1 for lines). -->
 
 ```python {live cols=80 rows=20 alt="Describe the plot for screen readers"}
 import numpy as np

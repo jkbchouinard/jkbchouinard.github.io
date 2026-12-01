@@ -4,7 +4,7 @@
   const cells = [...document.querySelectorAll(".cell")].map(el => ({
     el, plot: el.querySelector(".plot"), controls: el.querySelector(".controls"),
     error: el.querySelector(".error"), source: el.querySelector("code").textContent,
-    setup: el.dataset.setup === "1", cols: +el.dataset.cols, rows: +el.dataset.rows, values: {}, key: "",
+    setup: el.dataset.setup === "1", cols: +el.dataset.cols, rows: +el.dataset.rows, detail: +el.dataset.detail, values: {}, key: "",
   }));
   let stage = "starting", frame = 0, ready = false, running = false, pending = null;
 
@@ -87,10 +87,17 @@
       c.plot.classList.remove("loading", "stale");
       if (!r.error || r.text) {
         c.plot.textContent = r.text;
+        for (const { row, col, k, text } of r.layers) {       // dense plot bodies, laid over the frame
+          const el = document.createElement("span");
+          el.className = "layer";
+          el.textContent = text;
+          el.style.cssText = `--row:${row};--col:${col};--k:${k}`;
+          c.plot.append(el);
+        }
         c.plot.style.setProperty("--cols", Math.max(c.cols, ...r.text.split("\n").map(l => l.length)));
       } else if (!c.key) c.plot.textContent = "";
       if (!r.error) drawControls(c, data.index, r.controls);
     }
   };
-  worker.postMessage({ type: "init", config, cells: cells.map(({ source, setup, cols, rows }) => ({ source, setup, cols, rows })) });
+  worker.postMessage({ type: "init", config, cells: cells.map(({ source, setup, cols, rows, detail }) => ({ source, setup, cols, rows, detail })) });
 })();

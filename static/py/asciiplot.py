@@ -2,6 +2,9 @@
 
 Ink maps to character density and background is blank, so output reads the same
 in light and dark themes. Labels are placed as real text, never rasterized.
+
+With detail > 1 the plot body is drawn with detail x detail smaller characters per cell.
+render() then leaves the body blank and lists it in Axes.layers for the page to overlay.
 """
 import numpy as np
 
@@ -73,11 +76,14 @@ def _slot(pos, n, first=-1, last=None):
 
 
 class Axes:
-    def __init__(self, cols=80, rows=24, title="", xlabel="", ylabel="", xlim=None, ylim=None):
+    def __init__(self, cols=80, rows=24, title="", xlabel="", ylabel="", xlim=None, ylim=None, detail=None):
+        if detail not in (None, 1, 2, 3, 4):
+            raise ValueError("detail must be 1, 2, 3 or 4")
         self.cols, self.rows = cols, rows
         self.title, self.xlabel, self.ylabel = title, xlabel, ylabel
         self.xlim, self.ylim = xlim, ylim
-        self.series, self.mesh = [], None
+        self.detail = detail                 # None: 2 for heatmaps, 1 otherwise
+        self.series, self.mesh, self.layers = [], None, []
 
     # ---- drawing calls
 
@@ -175,11 +181,11 @@ class Axes:
                 img[np.clip(iy + dy, 0, H - 1), np.clip(ix + dx, 0, W - 1)] = 1
         return img
 
-    def _colorbar(self, h):
-        """Framed bar for the right edge: h + 2 strings, and their total width."""
+    def _colorbar(self, h, k):
+        """Framed bar for the right edge: h + 2 strings, their total width, and the fill."""
         lo, hi = self.mesh[3:]
         span = (hi - lo) or 1.0
-        fill = _to_chars(1 - (np.arange(h) + 0.5) / h)
+        fill = _to_chars(1 - (np.arange(h * k) + 0.5) / (h * k))
         vals = ticks(lo, lo + span, max(h // 4, 1))
         at = {_slot((lo + span - v) / span * h, h): s for v, s in zip(vals, labels(vals))}
         wide = max((len(s) for s in at.values()), default=0)
@@ -191,9 +197,9 @@ class Axes:
             elif r == h:
                 left, mid, right = BOX["ur"], BOX["lr"] * 2, BOX["ul" + tick]
             else:
-                left, mid, right = BOX["ud"], fill[r] * 2, BOX["ud" + tick]
+                left, mid, right = BOX["ud"], fill[r] * 2 if k == 1 else "  ", BOX["ud" + tick]
             rows.append(f"  {left}{mid}{right} {at.get(r, '')}")
-        return rows, 7 + wide
+        return rows, 7 + wide, [c * 2 * k for c in fill]
 
     def render(self):
         x0, x1 = self._limits(0, self.xlim)
@@ -206,12 +212,13 @@ class Axes:
         yt = ticks(y0, y1, max(h // 4, 1))
         yl = labels(yt)
         left = max((len(s) for s in yl), default=0) + 2
-        bar, right = self._colorbar(h) if framed else ([""] * (h + 2), 0)
+        k = self.detail or (2 if framed else 1)
+        bar, right, fill = self._colorbar(h, k) if framed else ([""] * (h + 2), 0, [])
         w = max(self.cols - left - 1 - right, 8)
-        W, H = w * SX, h * SY
+        W, H = w * k * SX, h * k * SY
         fx = lambda v: (np.asarray(v) - x0) / (x1 - x0) * W
         fy = lambda v: (y1 - np.asarray(v)) / (y1 - y0) * H
-        canvas = np.full((h, w), " ")
+        canvas = np.full((h * k, w * k), " ")
 
         if self.mesh is not None:
             ex, ey, z, lo, hi = self.mesh
@@ -243,10 +250,10 @@ class Axes:
             lines.append(" " * left + "   ".join(f"{m} {s[3]}" for m, s in zip(marks, self.series) if s[3]))
         if self.ylabel:
             lines.append(" " * max(left - 1, 0) + self.ylabel)
-        yat = {_slot(fy(v) / SY, h, first=-1 if framed else 0): s for v, s in zip(yt, yl)}
+        yat = {_slot(fy(v) / (SY * k), h, first=-1 if framed else 0): s for v, s in zip(yt, yl)}
         xt = ticks(x0, x1, max(w // 12, 1))
         xl = labels(xt)
-        xat = {_slot(fx(v) / SX, w, last=w if framed else w - 1): s for v, s in zip(xt, xl)}
+        xat = {_slot(fx(v) / (SX * k), w, last=w if framed else w - 1): s for v, s in zip(xt, xl)}
 
         def ylab(r):
             return f"{yat.get(r, ''):>{left - 2}} "
@@ -256,9 +263,16 @@ class Axes:
 
         if framed:
             lines.append(ylab(-1) + BOX["d" + ytick(-1) + "r"] + BOX["lr"] * w + BOX["dl"] + bar[0])
+        body = ["".join(row) for row in canvas]
+        self.layers = []
+        if k > 1:
+            self.layers = [dict(row=len(lines), col=left, k=k, text="\n".join(body))]
+            if framed:
+                self.layers.append(dict(row=len(lines), col=left + w + 4, k=k, text="\n".join(fill)))
+            body = [" " * w] * h
         for r in range(h):
             edge = BOX["ud"] if framed else ""
-            lines.append(ylab(r) + BOX["ud" + ytick(r)] + "".join(canvas[r]) + edge + bar[r + 1])
+            lines.append(ylab(r) + BOX["ud" + ytick(r)] + body[r] + edge + bar[r + 1])
         corner = BOX["u" + ("d" if -1 in xat else "") + ytick(h) + "r"]
         axis = "".join(BOX["dlr" if c in xat else "lr"] for c in range(w))
         end = BOX["u" + ("d" if w in xat else "") + "l"] if framed else ""

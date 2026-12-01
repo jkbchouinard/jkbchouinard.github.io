@@ -53,6 +53,8 @@ summary::-webkit-details-marker { display: none; }
 .cell { margin: 1.5rem 0; container-type: inline-size; }
 .plot { --size: min(.9rem, calc(100cqw / var(--cols) * 1.64)); margin: 0; overflow: auto hidden; text-rendering: geometricPrecision; line-height: 1.15; font-size: var(--size); min-height: calc(var(--rows) * 1.15em); }
 .plot.loading { display: grid; place-items: center; border: 1px solid var(--line); color: var(--dim); font-size: .9rem; min-height: calc(var(--rows) * 1.15 * var(--size)); }
+.plot { position: relative; }
+.layer { position: absolute; left: calc(var(--col) * 1ch); top: calc(var(--row) * 1.15em); transform: scale(calc(1 / var(--k))); transform-origin: 0 0; white-space: pre; }
 .plot.stale { opacity: .6; }
 .controls { display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin: .5rem 0; }
 .controls label { display: flex; align-items: center; gap: 1ch; }

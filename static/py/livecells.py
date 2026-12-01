@@ -50,7 +50,7 @@ def checkbox(name, default=False):
 
 def plot(**kw):
     """New axes, sized from the cell's cols/rows unless given."""
-    ax = asciiplot.Axes(**{"cols": _now["cols"], "rows": _now["rows"], **kw})
+    ax = asciiplot.Axes(**{"cols": _now["cols"], "rows": _now["rows"], "detail": _now["detail"], **kw})
     _now["axes"].append(ax)
     return ax
 
@@ -65,17 +65,22 @@ def run(i, values_json):
     cell = _cells[i]
     _now.clear()
     _now.update(values=json.loads(values_json), controls=[], axes=[],
-                setup=cell["setup"], cols=cell["cols"], rows=cell["rows"])
+                setup=cell["setup"], cols=cell["cols"], rows=cell["rows"], detail=cell["detail"] or None)
     out, error = io.StringIO(), None
-    text = ""
+    text, layers = "", []
     try:
         with contextlib.redirect_stdout(out):
             exec(compile(cell["source"], f"<cell {i + 1}>", "exec"), _ns)
-        text = "\n\n".join(ax.render() for ax in _now["axes"])
+        parts, row = [], 0
+        for ax in _now["axes"]:
+            parts.append(ax.render())
+            layers += [dict(la, row=la["row"] + row) for la in ax.layers]
+            row += parts[-1].count("\n") + 2
+        text = "\n\n".join(parts)
     except Exception as e:
         tb = [f for f in traceback.extract_tb(e.__traceback__) if f.filename.startswith("<cell")]
         where = f" (line {tb[-1].lineno})" if tb else ""
         error = f"{type(e).__name__}{where}: {e}"
     printed = out.getvalue().rstrip()
     text = "\n".join(t for t in (text, printed) if t)
-    return json.dumps(dict(text=text, error=error, controls=_now["controls"]))
+    return json.dumps(dict(text=text, layers=layers, error=error, controls=_now["controls"]))
