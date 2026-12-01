@@ -29,8 +29,8 @@
 {{ page.body | safe }}
 {% endblock %}
 </main>
-<footer>© {{ year }} {{ site.title }} · <a href="/feed.xml">feed</a><br>
-While the framework for this site was generated with assistance from AI tools—Claude Code—the content of each webpage is entirely human-written.</footer>
+<footer>© {{ year }} {{ site.title }} · <a href="/feed.xml">feed</a><br><br>
+While the framework for this site was generated with assistance from AI tools, namely Claude Code, the content of each webpage is entirely human-generated.</footer>
 {% if page.live %}
 <script type="application/json" id="live-config">{{ page.config | tojson }}</script>
 <script src="/static/live.js"></script>
