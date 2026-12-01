@@ -18,7 +18,7 @@
   spin();
   const timer = setInterval(spin, 150);
 
-  const worker = new Worker("/static/worker.js");
+  const worker = new Worker(`/static/worker.js?v=${config.v}`);
   function fail(msg) {
     clearInterval(timer);
     ready = false;

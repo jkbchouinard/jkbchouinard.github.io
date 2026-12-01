@@ -9,7 +9,7 @@ async function init(config) {
   stage("fetching numpy");
   await py.loadPackage("numpy");
   for (const name of ["asciiplot", "livecells"]) {
-    const r = await fetch(`/static/py/${name}.py`);
+    const r = await fetch(`/static/py/${name}.py?v=${config.v}`);
     if (!r.ok) throw new Error(`${name}.py: HTTP ${r.status}`);
     py.FS.writeFile(`/home/pyodide/${name}.py`, await r.text());
   }

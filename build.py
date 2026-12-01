@@ -9,6 +9,7 @@
 """
 import datetime as dt
 import functools
+import hashlib
 import html
 import http.server
 import json
@@ -200,6 +201,13 @@ def build(drafts=False):
         shutil.rmtree(OUT)
     shutil.copytree(ROOT / "static", OUT / "static", ignore=shutil.ignore_patterns("__pycache__"))
 
+    # Added to asset URLs as ?v=..., so browsers fetch new files as soon as any of them changes.
+    digest = hashlib.sha256()
+    for f in sorted((ROOT / "static").rglob("*")):
+        if f.suffix in (".css", ".js", ".py", ".bin"):
+            digest.update(f.read_bytes())
+    version = digest.hexdigest()[:10]
+
     posts = []
     for p in sorted(CONTENT.glob("blog/*.md")):
         post = read_page(p, md)
@@ -240,7 +248,7 @@ def build(drafts=False):
 
     pubs = load_publications(CONTENT / "publications.bib", site)
     photo = next(iter(sorted((ROOT / "static").glob("photo.*"))), None)
-    ctx = dict(site=site, posts=posts, pubs=pubs, cv_pages=cv_pages,
+    ctx = dict(v=version, site=site, posts=posts, pubs=pubs, cv_pages=cv_pages,
                keywords=sorted({k for p in pubs for k in p["keywords"]}),
                kinds=KINDS, post_keywords=sorted({k for p in posts for k in p["keywords"]}, key=str.lower),
                photo=f"/static/{photo.name}" if photo else "",
@@ -250,7 +258,7 @@ def build(drafts=False):
         want = page.get("packages") or []
         if bad := [w for w in want if w not in site["packages"]]:
             sys.exit(f"{page['url']}: add {bad} to packages in site.yml")
-        page["config"] = {"pyodide": site["pyodide"], "packages": [site["packages"][w] for w in want]}
+        page["config"] = {"v": version, "pyodide": site["pyodide"], "packages": [site["packages"][w] for w in want]}
         path = OUT / page["url"].strip("/")
         path = path if path.suffix == ".html" else path / "index.html"
         path.parent.mkdir(parents=True, exist_ok=True)

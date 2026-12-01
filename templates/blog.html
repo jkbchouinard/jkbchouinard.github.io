@@ -18,7 +18,7 @@
 <div class="dim">{{ p.kind }}{% for k in p.keywords %} | {{ k }}{% endfor %}</div></div></li>
 {% endfor %}
 </ul>
-<script src="/static/filter.js"></script>
+<script src="/static/filter.js?v={{ v }}"></script>
 {% else %}
 <p class="dim">No posts yet.</p>
 {% endif %}
