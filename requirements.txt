@@ -1,0 +1,6 @@
+jinja2~=3.1
+markdown-it-py~=3.0
+mdit-py-plugins~=0.4
+latex2mathml~=3.77
+bibtexparser~=1.4
+pyyaml~=6.0

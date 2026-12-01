@@ -1,0 +1,62 @@
+/* Greyscale only. The one exception is img.photo on the about page. */
+:root { --bg:#fff; --fg:#111; --dim:#595959; --line:#bbb; --box:#f2f2f2; color-scheme: light; }
+:root[data-theme=dark] { --bg:#111; --fg:#eee; --dim:#a0a0a0; --line:#444; --box:#1a1a1a; color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) { --bg:#111; --fg:#eee; --dim:#a0a0a0; --line:#444; --box:#1a1a1a; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { font: 16px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; -webkit-text-size-adjust: 100%; }
+body { margin: 0 auto; padding: 1.5rem 1rem 3rem; max-width: 80ch; background: var(--bg); color: var(--fg); overflow-wrap: break-word; }
+a, a:visited { color: inherit; text-underline-offset: .2em; }
+a:hover, summary:hover, button:hover { background: var(--fg); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+::selection { background: var(--fg); color: var(--bg); }
+header { display: flex; flex-wrap: wrap; gap: .25rem 2rem; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: .75rem; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+header a { text-decoration: none; }
+a[aria-current] { text-decoration: underline; }
+h1, h2, h3 { font-size: 1rem; line-height: 1.4; margin: 2rem 0 .75rem; }
+h1 { font-size: 1.3rem; }
+h3 { font-weight: normal; text-decoration: underline; }
+footer { margin-top: 4rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+footer, .dim, time, summary { color: var(--dim); }
+sup { line-height: 0; }
+img { max-width: 100%; height: auto; }
+table { border-collapse: collapse; display: block; overflow-x: auto; }
+td, th { border: 1px solid var(--line); padding: .25rem .6rem; text-align: left; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 2px solid var(--line); color: var(--dim); }
+hr { border: 0; border-top: 1px solid var(--line); }
+pre { overflow-x: auto; font: inherit; }
+code { font: inherit; background: var(--box); }
+pre:not(.plot) { background: var(--box); padding: .75rem; font-size: .85rem; }
+math[display=block] { overflow-x: auto; padding: .5rem 0; }
+button, input, select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 0; accent-color: var(--dim); }
+#theme { border: 0; padding: 0; color: var(--dim); cursor: pointer; }
+#theme:hover { color: var(--bg); background: var(--fg); }
+summary { cursor: pointer; width: fit-content; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.list { list-style: none; padding: 0; }
+.list li { display: flex; gap: 1.5ch; margin: .3rem 0; }
+.list time { flex: none; }
+.filter { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 1rem 0; }
+.filter input, .filter select { max-width: 100%; }
+[hidden] { display: none !important; }
+.pubs { list-style: none; padding: 0; }
+.pubs li { margin: 0 0 1.5rem; }
+.pubs details { display: inline-block; max-width: 100%; margin-right: 1ch; }
+.pubs details[open] { display: block; }
+.cell { margin: 1.5rem 0; container-type: inline-size; }
+.plot { --size: min(.9rem, calc(100cqw / var(--cols) * 1.64)); margin: 0; overflow: hidden; line-height: 1.2; font-size: var(--size); min-height: calc(var(--rows) * 1.2em); }
+.plot.loading { display: grid; place-items: center; border: 1px solid var(--line); color: var(--dim); font-size: .9rem; min-height: calc(var(--rows) * 1.2 * var(--size)); }
+.plot.stale { opacity: .6; }
+.controls { display: flex; flex-wrap: wrap; gap: .25rem 2rem; margin: .5rem 0; }
+.controls label { display: flex; align-items: center; gap: 1ch; }
+.controls output { min-width: 7ch; }
+input[type=range] { appearance: none; width: 14rem; max-width: 45cqw; height: 1.2rem; border: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat; }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: .6rem; height: 1.1rem; background: var(--fg); }
+input[type=range]::-moz-range-thumb { width: .6rem; height: 1.1rem; border: 0; border-radius: 0; background: var(--fg); }
+.error { white-space: pre-wrap; border-left: 3px solid var(--fg); }
+.photo { display: block; width: 16rem; margin: 1rem 0; }          /* in color, on purpose */
+.cvpage { display: block; width: 100%; margin: 1rem 0; border: 1px solid var(--line); background: #fff; filter: grayscale(1); }
+:root[data-theme=dark] .cvpage { filter: grayscale(1) invert(.93); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cvpage { filter: grayscale(1) invert(.93); } }

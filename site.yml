@@ -1,0 +1,15 @@
+title: Jakeb Chouinard
+url: https://jkbchouinard.github.io
+description: Personal website of Jakeb Chouinard
+links:
+  GitHub: https://github.com/jkbchouinard
+  ORCID: https://orcid.org/0009-0000-2887-5966
+  LinkedIn: https://www.linkedin.com/in/jakeb-chouinard/
+pyodide: 0.27.7
+# Extra PyPI packages a page may request with `packages: [...]`. Pinned so old posts keep working.
+packages:
+  nengo: nengo==4.1.0
+# Keyword spelling fixes for publications (left: as typed, lowercase; right: as shown).
+keyword_aliases:
+  neuroai: neuro AI
+  snn: spiking neural networks

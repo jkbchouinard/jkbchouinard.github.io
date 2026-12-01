@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>{{ site.title }}</title>
+<id>{{ site.url }}/</id>
+<link href="{{ site.url }}/"/>
+<link rel="self" href="{{ site.url }}/feed.xml"/>
+<author><name>{{ site.title }}</name></author>
+<updated>{{ posts[0].date if posts else year ~ "-01-01" }}T00:00:00Z</updated>
+{% for p in posts %}
+<entry><title>{{ p.title }}</title><id>{{ site.url }}{{ p.url }}</id><link href="{{ site.url }}{{ p.url }}"/><updated>{{ p.date }}T00:00:00Z</updated>{% if p.description is defined %}<summary>{{ p.description }}</summary>{% endif %}</entry>
+{% endfor %}
+</feed>

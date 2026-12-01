@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ page.title }}</h1>
+{{ page.body | safe }}
+{% if not posts %}<p class="dim">No posts yet.</p>{% endif %}
+{% if tags %}
+<div class="filter" hidden><label>tag <select id="topic"><option value="">all</option>{% for t in tags %}<option>{{ t }}</option>{% endfor %}</select></label></div>
+{% endif %}
+{% set ns = namespace(y="") %}
+{% for p in posts %}
+{% if p.date[:4] != ns.y %}{% if ns.y %}</ul></section>{% endif %}{% set ns.y = p.date[:4] %}<section><h2>{{ ns.y }}</h2><ul class="list">{% endif %}
+<li data-topics="{{ p.tags | join('|') }}"><time>{{ p.date }}</time> <a href="{{ p.url }}">{{ p.title }}</a></li>
+{% endfor %}
+{% if ns.y %}</ul></section>{% endif %}
+<script src="/static/filter.js"></script>
+{% endblock %}

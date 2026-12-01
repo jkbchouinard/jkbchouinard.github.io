@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ page.title }}</h1>
+{{ page.body | safe }}
+<p><a href="/cv/cv.pdf">Download PDF</a> <span class="dim">(selectable text and links)</span></p>
+{% for src in cv_pages %}
+<img class="cvpage" src="{{ src }}" alt="CV page {{ loop.index }}; the PDF above has readable text">
+{% endfor %}
+{% endblock %}
