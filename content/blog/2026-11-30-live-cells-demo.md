@@ -1,6 +1,7 @@
 ---
 title: Live cells demo
-tags: [demo]
+kind: technical
+keywords: [demo]
 draft: true
 packages: [nengo]
 ---

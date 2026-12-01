@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT, CONTENT = ROOT / "_site", ROOT / "content"
+KINDS = ("technical", "non-technical")      # every post is one of these
 
 
 def slugify(s):
@@ -85,7 +86,6 @@ def read_page(path, md):
     env = {}
     page = {"title": path.stem, **meta, "body": md.render(text, env)}
     page["live"] = "cells" in env
-    page["tags"] = page.get("tags") or []
     return page
 
 
@@ -132,11 +132,16 @@ def author(name):
     return out + (f"<sup>{marks}</sup>" if marks else "")
 
 
+def tidy_keywords(kws, site):
+    """Trim, fix spellings from site.yml, drop repeats, sort."""
+    aliases = {k.lower(): v for k, v in (site.get("keyword_aliases") or {}).items()}
+    return sorted({aliases.get(k.lower(), k) for k in (str(k).strip() for k in kws) if k}, key=str.lower)
+
+
 def load_publications(path, site):
     import bibtexparser
     parser = bibtexparser.bparser.BibTexParser(common_strings=True, ignore_nonstandard_types=False)
     entries = bibtexparser.loads(path.read_text(), parser).entries
-    aliases = {k.lower(): v for k, v in (site.get("keyword_aliases") or {}).items()}
     raw = {e["ID"]: e for e in entries}
     pubs = []
     for e in entries:
@@ -154,12 +159,12 @@ def load_publications(path, site):
             detail.append(("" if e["ENTRYTYPE"] == "techreport" else "no. ") + tex(e["number"]))
         if e.get("pages"):
             detail.append("pp. " + tex(e["pages"]))
-        kws = [k.strip() for k in re.split(r"[,;]", e.get("keywords") or e.get("keyword") or "")]
+        kws = re.split(r"[,;]", e.get("keywords") or e.get("keyword") or "")
         pubs.append({
             "id": e["ID"], "year": year, "title": tex(e["title"]), "link": link,
             "authors": ", ".join(author(a) for a in split_top(re.sub(r"\s+", " ", e["author"]), r"\s+and\s+")),
             "detail": ", ".join(detail), "note": tex(e.get("note", "")),
-            "keywords": sorted({aliases.get(k.lower(), k) for k in kws if k}),
+            "keywords": tidy_keywords(kws, site),
             "abstract": tex(e.get("abstract", "")), "bibtex": clean_bibtex(raw[e["ID"]], link),
             "sort": (-int(year or 0), noop.group(1) if noop else "~"),
         })
@@ -204,6 +209,9 @@ def build(drafts=False):
         post["date"] = str(post.get("date") or (m and m.group(1)) or sys.exit(f"{p}: no date"))
         post["url"] = f"/blog/{m.group(2) if m else p.stem}/"
         post.setdefault("template", "post.html")
+        if post.get("kind") not in KINDS:
+            sys.exit(f"{p}: set 'kind' to one of: {', '.join(KINDS)}")
+        post["keywords"] = tidy_keywords(post.get("keywords") or [], site)
         posts.append(post)
     posts.sort(key=lambda p: p["date"], reverse=True)
 
@@ -234,7 +242,7 @@ def build(drafts=False):
     photo = next(iter(sorted((ROOT / "static").glob("photo.*"))), None)
     ctx = dict(site=site, posts=posts, pubs=pubs, cv_pages=cv_pages,
                keywords=sorted({k for p in pubs for k in p["keywords"]}),
-               tags=sorted({t for p in posts for t in p["tags"]}),
+               kinds=KINDS, post_keywords=sorted({k for p in posts for k in p["keywords"]}, key=str.lower),
                photo=f"/static/{photo.name}" if photo else "",
                nav=sorted((p for p in pages if p.get("nav")), key=lambda p: p["nav"]),
                year=dt.date.today().year)

@@ -1,7 +1,8 @@
 ---
 title: __TITLE__
 date: __DATE__
-tags: []
+kind: technical      # technical or non-technical
+keywords: []         # e.g. [neuro AI, symbolic AI]; same spelling fixes as publications (site.yml)
 draft: true          # delete this line to publish
 # description: one sentence for search results and the feed
 # packages: [nengo]  # only if a live cell imports it

@@ -69,3 +69,4 @@ input[type=range]::-moz-range-thumb { width: .6rem; height: 1.1rem; border: 0; b
 #brain pre { margin: 0; padding: 0; background: none; overflow: hidden; text-align: left; width: fit-content; margin-inline: auto; color: var(--dim); line-height: 1.2; text-rendering: geometricPrecision; font-size: min(.5rem, calc(100cqw / var(--cols, 92) * 1.64)); }
 #brain button { border: 0; padding: .3rem .6rem; color: var(--dim); cursor: pointer; }
 #brain button:hover { color: var(--bg); background: var(--fg); }
+.posts li { margin: 0 0 1rem; }

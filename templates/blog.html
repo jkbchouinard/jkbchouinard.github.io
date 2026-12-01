@@ -2,15 +2,24 @@
 {% block main %}
 <h1>{{ page.title }}</h1>
 {{ page.body | safe }}
-{% if not posts %}<p class="dim">No posts yet.</p>{% endif %}
-{% if tags %}
-<div class="filter" hidden><label>tag <select id="topic"><option value="">all</option>{% for t in tags %}<option>{{ t }}</option>{% endfor %}</select></label></div>
-{% endif %}
-{% set ns = namespace(y="") %}
+{% if posts %}
+<div class="filter" hidden>
+<label>search <input id="search" type="search" autocomplete="off"></label>
+<label>sort <select id="sort"><option value="new">newest</option><option value="old">oldest</option><option value="title">title</option></select></label>
+<label>type <select id="kind"><option value="">all</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+{% if post_keywords %}<label>topic <select id="topic"><option value="">all</option>{% for k in post_keywords %}<option>{{ k }}</option>{% endfor %}</select></label>{% endif %}
+<span class="dim" id="count" aria-live="polite"></span>
+</div>
+<ul class="list posts" id="items">
 {% for p in posts %}
-{% if p.date[:4] != ns.y %}{% if ns.y %}</ul></section>{% endif %}{% set ns.y = p.date[:4] %}<section><h2>{{ ns.y }}</h2><ul class="list">{% endif %}
-<li data-topics="{{ p.tags | join('|') }}"><time>{{ p.date }}</time> <a href="{{ p.url }}">{{ p.title }}</a></li>
+<li data-topics="{{ p.keywords | join('|') }}" data-kind="{{ p.kind }}" data-title="{{ p.title }}"><time>{{ p.date }}</time>
+<div><a href="{{ p.url }}">{{ p.title }}</a>
+{% if p.description is defined %}<div>{{ p.description }}</div>{% endif %}
+<div class="dim">{{ p.kind }}{% for k in p.keywords %} | {{ k }}{% endfor %}</div></div></li>
 {% endfor %}
-{% if ns.y %}</ul></section>{% endif %}
+</ul>
 <script src="/static/filter.js"></script>
+{% else %}
+<p class="dim">No posts yet.</p>
+{% endif %}
 {% endblock %}

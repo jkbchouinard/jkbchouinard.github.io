@@ -9,7 +9,7 @@ pyodide: 0.27.7
 # Extra PyPI packages a page may request with `packages: [...]`. Pinned so old posts keep working.
 packages:
   nengo: nengo==4.1.0
-# Keyword spelling fixes for publications (left: as typed, lowercase; right: as shown).
+# Keyword spelling fixes for publications and posts (left: as typed, lowercase; right: as shown).
 keyword_aliases:
   neuroai: neuro AI
   snn: spiking neural networks
