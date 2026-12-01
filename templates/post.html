@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block main %}
 <h1>{{ page.title }}</h1>
-<p class="dim"><time>{{ page.date }}</time>{% if page.draft is defined and page.draft %} | draft{% endif %}
- | <a href="/blog/?kind={{ page.kind | urlencode }}">{{ page.kind }}</a>{% for k in page.keywords %}
+<p class="dim"><time>{{ page.date }}</time>{% if page.draft is defined and page.draft %} | Draft{% endif %}
+ | <a href="/blog/?kind={{ page.kind | urlencode }}">{{ page.kind | capitalize }}</a>{% for k in page.keywords %}
  | <a href="/blog/?topic={{ k | urlencode }}">{{ k }}</a>{% endfor %}</p>
 {{ page.body | safe }}
 {% endblock %}

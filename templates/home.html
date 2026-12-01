@@ -10,7 +10,7 @@
 <ul class="list">{% for p in pubs[:3] %}<li><time>{{ p.year }}</time> {% if p.link %}<a href="{{ p.link }}">{{ p.title | safe }}</a>{% else %}{{ p.title | safe }}{% endif %}</li>{% endfor %}</ul>
 <figure id="brain" hidden>
 <pre role="img" aria-label="Human brain, slowly rotating, drawn in text characters"></pre>
-<button type="button">[pause]</button>
+<button type="button">[Pause]</button>
 </figure>
 <script src="/static/brain/brain.js?v={{ v }}"></script>
 {% endblock %}

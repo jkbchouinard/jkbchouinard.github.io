@@ -3,9 +3,9 @@
 <h1>{{ page.title }}</h1>
 {{ page.body | safe }}
 <div class="filter" hidden>
-<label>search <input id="search" type="search" autocomplete="off"></label>
-<label>sort <select id="sort"><option value="new">newest</option><option value="old">oldest</option><option value="title">title</option></select></label>
-{% if keywords %}<label>topic <select id="topic"><option value="">all</option>{% for k in keywords %}<option>{{ k }}</option>{% endfor %}</select></label>{% endif %}
+<label>Search <input id="search" type="search" autocomplete="off"></label>
+<label>Sort <select id="sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="title">Title</option></select></label>
+{% if keywords %}<label>Topic <select id="topic"><option value="">All</option>{% for k in keywords %}<option>{{ k }}</option>{% endfor %}</select></label>{% endif %}
 <span class="dim" id="count" aria-live="polite"></span>
 </div>
 <ol class="pubs" id="items">
@@ -15,8 +15,8 @@
 <div>{{ p.authors | safe }}</div>
 <div class="dim">{{ p.year }}{% if p.detail %} | {{ p.detail | safe }}{% endif %}{% if p.note %} | {{ p.note | safe }}{% endif %}</div>
 {% if p.keywords %}<div class="dim">{{ p.keywords | join(" | ") }}</div>{% endif %}
-{% if p.abstract %}<details><summary>[abstract]</summary><p>{{ p.abstract | safe }}</p></details>{% endif %}
-<details><summary>[bibtex]</summary><pre class="src">{{ p.bibtex }}</pre></details>
+{% if p.abstract %}<details><summary>[Abstract]</summary><p>{{ p.abstract | safe }}</p></details>{% endif %}
+<details><summary>[BibTeX]</summary><pre class="src">{{ p.bibtex }}</pre></details>
 </li>
 {% endfor %}
 </ol>

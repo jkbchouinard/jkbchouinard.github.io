@@ -4,10 +4,10 @@
 {{ page.body | safe }}
 {% if posts %}
 <div class="filter" hidden>
-<label>search <input id="search" type="search" autocomplete="off"></label>
-<label>sort <select id="sort"><option value="new">newest</option><option value="old">oldest</option><option value="title">title</option></select></label>
-<label>type <select id="kind"><option value="">all</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
-{% if post_keywords %}<label>topic <select id="topic"><option value="">all</option>{% for k in post_keywords %}<option>{{ k }}</option>{% endfor %}</select></label>{% endif %}
+<label>Search <input id="search" type="search" autocomplete="off"></label>
+<label>Sort <select id="sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="title">Title</option></select></label>
+<label>Type <select id="kind"><option value="">All</option>{% for k in kinds %}<option value="{{ k }}">{{ k | capitalize }}</option>{% endfor %}</select></label>
+{% if post_keywords %}<label>Topic <select id="topic"><option value="">All</option>{% for k in post_keywords %}<option>{{ k }}</option>{% endfor %}</select></label>{% endif %}
 <span class="dim" id="count" aria-live="polite"></span>
 </div>
 <ul class="list posts" id="items">
@@ -15,7 +15,7 @@
 <li data-topics="{{ p.keywords | join('|') }}" data-kind="{{ p.kind }}" data-title="{{ p.title }}"><time>{{ p.date }}</time>
 <div><a href="{{ p.url }}">{{ p.title }}</a>
 {% if p.description is defined %}<div>{{ p.description }}</div>{% endif %}
-<div class="dim">{{ p.kind }}{% for k in p.keywords %} | {{ k }}{% endfor %}</div></div></li>
+<div class="dim">{{ p.kind | capitalize }}{% for k in p.keywords %} | {{ k }}{% endfor %}</div></div></li>
 {% endfor %}
 </ul>
 <script src="/static/filter.js?v={{ v }}"></script>

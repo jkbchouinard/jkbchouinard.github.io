@@ -71,7 +71,7 @@ def make_markdown():
             f'<figure class="cell" data-cell="{n}" data-setup="{int(setup)}" data-cols="{cols}" '
             f'data-rows="{rows}" style="--cols:{cols};--rows:{rows}">{plot}'
             f'<pre class="error" role="alert" hidden></pre>'
-            f'<details><summary>[{"setup" if setup else "source"}]</summary>'
+            f'<details><summary>[{"Setup" if setup else "Source"}]</summary>'
             f'<pre class="src"><code>{html.escape(tok.content)}</code></pre></details></figure>\n')
 
     md.renderer.rules["fence"] = fence

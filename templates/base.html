@@ -18,9 +18,9 @@
 <a class="home" href="/">{{ site.title }}</a>
 <nav>
 {% for p in nav %}
-<a href="{{ p.url }}"{% if page.url.startswith(p.url) %} aria-current="page"{% endif %}>{{ p.title | lower }}</a>
+<a href="{{ p.url }}"{% if page.url.startswith(p.url) %} aria-current="page"{% endif %}>{{ p.title }}</a>
 {% endfor %}
-<button id="theme" type="button">[theme]</button>
+<button id="theme" type="button">[Theme]</button>
 </nav>
 </header>
 <main>
@@ -29,7 +29,7 @@
 {{ page.body | safe }}
 {% endblock %}
 </main>
-<footer>© {{ year }} {{ site.title }} | <a href="/feed.xml">feed</a><br><br>
+<footer>© {{ year }} {{ site.title }} | <a href="/feed.xml">Feed</a><br><br>
 While the framework for this site was generated with assistance from AI tools, namely Claude Code, the content of each webpage is entirely human-generated.</footer>
 {% if page.live %}
 <script type="application/json" id="live-config">{{ page.config | tojson }}</script>

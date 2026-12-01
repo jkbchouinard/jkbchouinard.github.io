@@ -65,8 +65,8 @@
     timer = requestAnimationFrame(tick);
   }
   function update() {
-    button.textContent = paused ? "[play]" : "[pause]";
-    button.setAttribute("aria-label", paused ? "play brain rotation" : "pause brain rotation");
+    button.textContent = paused ? "[Play]" : "[Pause]";
+    button.setAttribute("aria-label", paused ? "Play brain rotation" : "Pause brain rotation");
     if (!timer && !paused && visible && !document.hidden) { last = performance.now(); timer = requestAnimationFrame(tick); }
   }
 
