@@ -64,3 +64,7 @@ input[type=range]::-moz-range-thumb { width: .6rem; height: 1.1rem; border: 0; b
 .cvpage { display: block; width: 100%; margin: 1rem 0; border: 1px solid var(--line); background: #fff; filter: grayscale(1); }
 :root[data-theme=dark] .cvpage { filter: grayscale(1) invert(.93); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cvpage { filter: grayscale(1) invert(.93); } }
+#brain { margin: 3rem 0 0; container-type: inline-size; text-align: center; }
+#brain pre { margin: 0; padding: 0; background: none; overflow: hidden; text-align: left; width: fit-content; margin-inline: auto; color: var(--dim); line-height: 1.2; text-rendering: geometricPrecision; font-size: min(.8rem, calc(100cqw / var(--cols, 92) * 1.64)); }
+#brain button { border: 0; padding: .3rem .6rem; color: var(--dim); cursor: pointer; }
+#brain button:hover { color: var(--bg); background: var(--fg); }
