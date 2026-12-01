@@ -7,7 +7,8 @@ With detail > 1 the plot body is drawn with about detail x detail smaller charac
 rounded so that whole characters exactly fill the frame.
 render() then leaves the body blank and lists it in Axes.layers for the page to overlay.
 Heatmaps also list greyscale versions of their body and colorbar in Axes.images, plus any
-series drawn over them, for the page's optional greyscale view.
+series drawn over them, for the page's optional greyscale view. There the page draws the frames
+and ticks itself, and Axes.unframed is the text without them.
 """
 import base64
 
@@ -19,6 +20,7 @@ GLYPHS = "*o+x#@"
 BOX = {"ud": "│", "lr": "─", "dr": "┌", "dl": "┐", "ur": "└", "ul": "┘",
        "udr": "├", "udl": "┤", "dlr": "┬", "ulr": "┴", "udlr": "┼"}
 PX, PY = 8, 16           # greyscale pixels per cell
+NO_BOX = {ord(c): " " for c in BOX.values()}
 SX, SY = 4, 8            # subpixels per character cell (cells are twice as tall as wide)
 
 
@@ -90,6 +92,7 @@ class Axes:
         self.xlim, self.ylim = xlim, ylim
         self.detail = detail                 # None: 1.5 for heatmaps, 1 otherwise
         self.series, self.mesh, self.layers, self.images = [], None, [], []
+        self.unframed = ""
 
     # ---- drawing calls
 
@@ -198,14 +201,14 @@ class Axes:
         return np.where(inside, img, np.nan)
 
     @staticmethod
-    def _image(grey, row, col, w, h):
-        """A 0..1 array as 8-bit grey, with its place in cells."""
+    def _image(grey, row, col, w, h, **ticks):
+        """A 0..1 array as 8-bit grey, with its place in cells and its ticks as fractions of each side."""
         px = np.round(np.clip(np.nan_to_num(grey), 0, 1) * 255).astype(np.uint8)
-        return dict(row=row, col=col, w=w, h=h, pw=px.shape[1], ph=px.shape[0],
+        return dict(row=row, col=col, w=w, h=h, pw=px.shape[1], ph=px.shape[0], ticks=ticks,
                     data=base64.b64encode(px.tobytes()).decode())
 
     def _colorbar(self, h, n, wide_fill, dense):
-        """Framed bar for the right edge: h + 2 strings, their total width, and the fill."""
+        """Framed bar for the right edge: h + 2 strings, their total width, the fill, and tick rows."""
         lo, hi = self.mesh[3:]
         span = (hi - lo) or 1.0
         fill = _to_chars(1 - (np.arange(n) + 0.5) / n)
@@ -222,7 +225,7 @@ class Axes:
             else:
                 left, mid, right = BOX["ud"], "  " if dense else fill[r] * 2, BOX["ud" + tick]
             rows.append(f"  {left}{mid}{right} {at.get(r, '')}")
-        return rows, 7 + wide, [c * wide_fill for c in fill]
+        return rows, 7 + wide, [c * wide_fill for c in fill], list(at)
 
     def render(self):
         x0, x1 = self._limits(0, self.xlim)
@@ -238,7 +241,7 @@ class Axes:
         k = self.detail or (1.5 if framed else 1)
         nh = round(h * k)                     # body size in (possibly smaller) characters
         barw = round(2 * k)
-        bar, right, fill = self._colorbar(h, nh, barw, k > 1) if framed else ([""] * (h + 2), 0, [])
+        bar, right, fill, bar_at = self._colorbar(h, nh, barw, k > 1) if framed else ([""] * (h + 2), 0, [], [])
         w = max(self.cols - left - 1 - right, 8)
         nw = round(w * k)
         W, H = nw * SX, nh * SY
@@ -291,8 +294,11 @@ class Axes:
             body_img = (self._sample(w * PX, h * PY, x0, x1, y0, y1) - lo) / ((hi - lo) or 1.0)
             bar_img = np.linspace(1, 0, h * PY)[:, None]
             at = len(lines) - 0.5
-            self.images = [self._image(body_img, at, left - 0.5, w + 1, h + 1),
-                           self._image(bar_img, at, left + w + 3.5, 3, h + 1)]
+            self.images = [self._image(body_img, at, left - 0.5, w + 1, h + 1,
+                                       left=[(r + 1) / (h + 1) for r in yat],
+                                       bottom=[(c + 1) / (w + 1) for c in xat]),
+                           self._image(bar_img, at, left + w + 3.5, 3, h + 1,
+                                       right=[(r + 1) / (h + 1) for r in bar_at])]
             if self.series:
                 self.layers.append(dict(row=len(lines), col=left, sx=w / nw, sy=h / nh, over=True,
                                         text="\n".join("".join(row) for row in over)))
@@ -318,4 +324,6 @@ class Axes:
         lines.append("".join(text))
         if self.xlabel:
             lines.append(" " * left + self.xlabel.center(w))
-        return "\n".join(s.rstrip() for s in lines)
+        out = "\n".join(s.rstrip() for s in lines)
+        self.unframed = out.translate(NO_BOX) if framed else out
+        return out

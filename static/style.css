@@ -56,8 +56,14 @@ summary::-webkit-details-marker { display: none; }
 .plot { position: relative; }
 .layer { position: absolute; left: calc(var(--col) * 1ch); top: calc(var(--row) * 1.15em); transform: scale(var(--sx), var(--sy)); transform-origin: 0 0; white-space: pre; }
 /* Greyscale view. The canvas is black at varying opacity; dark themes invert it. .93 makes full ink match --fg.
-   The border covers the text frame, whose lines Go Mono draws .11em above the middle of the row. */
-.image { position: absolute; left: calc(var(--col) * 1ch - .5px); top: calc(var(--row) * 1.15em - .11em - .5px); width: calc(var(--w) * 1ch + 1px); height: calc(var(--h) * 1.15em + 1px); background: var(--bg); border: 1px solid var(--fg); }
+   The text frame is removed in this view; the border and ticks here replace it, .07em up to sit level with the labels.
+   --px (live.js) is a line about 1px wide that fills whole screen pixels, so all four sides look alike at any zoom. */
+.image { --rule: var(--px, 1px); position: absolute; left: calc(var(--col) * 1ch - var(--rule) / 2); top: calc(var(--row) * 1.15em - .07em - var(--rule) / 2); width: calc(var(--w) * 1ch + var(--rule)); height: calc(var(--h) * 1.15em + var(--rule)); background: var(--bg); border: var(--rule) solid var(--fg); }
+.image i { position: absolute; background: var(--fg); }
+.image i.left, .image i.right { top: calc(var(--at) * (100% + var(--rule)) - var(--rule)); width: .5ch; height: var(--rule); }
+.image i.left { right: 100%; }
+.image i.right { left: 100%; }
+.image i.bottom { left: calc(var(--at) * (100% + var(--rule)) - var(--rule)); top: 100%; width: var(--rule); height: .5em; }
 .image canvas { display: block; width: 100%; height: 100%; opacity: .93; filter: invert(var(--invert)); }
 .plot:not(.grey) :is(.image, .over), .plot.grey .layer:not(.over) { display: none; }
 .over { color: var(--fg); -webkit-text-stroke: .35em var(--bg); paint-order: stroke fill; }

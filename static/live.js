@@ -78,6 +78,7 @@
   // Heatmaps are ASCII unless the reader asks for greyscale.
   function setView(c, grey) {
     c.plot.classList.toggle("grey", grey);
+    if (c.text) c.text.data = grey ? c.texts.grey : c.texts.ascii;
     c.view.textContent = grey ? "[ASCII]" : "[Greyscale]";
     c.view.setAttribute("aria-label", `Show plot in ${grey ? "ASCII" : "greyscale"}`);
   }
@@ -86,8 +87,15 @@
     c.view.onclick = () => setView(c, !c.plot.classList.contains("grey"));
   }
 
+  // Line width for greyscale frames: whole screen pixels, about 1px. Zooming fires resize.
+  function rule() {
+    document.documentElement.style.setProperty("--px", `${Math.max(1, Math.floor(devicePixelRatio)) / devicePixelRatio}px`);
+  }
+  rule();
+  addEventListener("resize", rule);
+
   // Grey is drawn as opacity, so the image follows the theme like the text does.
-  function image({ row, col, w, h, pw, ph, data }) {
+  function image({ row, col, w, h, pw, ph, ticks, data }) {
     const el = document.createElement("span"), canvas = document.createElement("canvas");
     el.className = "image";
     el.style.cssText = `--row:${row};--col:${col};--w:${w};--h:${h}`;
@@ -96,6 +104,12 @@
     for (let i = 0; i < bytes.length; i++) px.data[4 * i + 3] = bytes.charCodeAt(i);
     canvas.getContext("2d").putImageData(px, 0, 0);
     el.append(canvas);
+    for (const side in ticks) for (const at of ticks[side]) {
+      const tick = document.createElement("i");
+      tick.className = side;
+      tick.style.setProperty("--at", at);
+      el.append(tick);
+    }
     return el;
   }
 
@@ -111,7 +125,9 @@
       if (c.setup) return;
       c.plot.classList.remove("loading", "stale");
       if (!r.error || r.text) {
-        c.plot.textContent = r.text;
+        c.texts = { ascii: r.text, grey: r.grey };
+        c.text = document.createTextNode(c.plot.classList.contains("grey") && r.images.length ? r.grey : r.text);
+        c.plot.replaceChildren(c.text);
         c.plot.append(...r.images.map(image));
         c.view.hidden = !r.images.length;
         for (const { row, col, sx, sy, text, over } of r.layers) {       // dense plot bodies, laid over the frame

@@ -67,7 +67,7 @@ def run(i, values_json):
     _now.update(values=json.loads(values_json), controls=[], axes=[],
                 setup=cell["setup"], cols=cell["cols"], rows=cell["rows"], detail=cell["detail"] or None)
     out, error = io.StringIO(), None
-    text, layers, images = "", [], []
+    text, grey, layers, images = "", "", [], []
     try:
         with contextlib.redirect_stdout(out):
             exec(compile(cell["source"], f"<cell {i + 1}>", "exec"), _ns)
@@ -78,10 +78,11 @@ def run(i, values_json):
             images += [dict(im, row=im["row"] + row) for im in ax.images]
             row += parts[-1].count("\n") + 2
         text = "\n\n".join(parts)
+        grey = "\n\n".join(ax.unframed for ax in _now["axes"])
     except Exception as e:
         tb = [f for f in traceback.extract_tb(e.__traceback__) if f.filename.startswith("<cell")]
         where = f" (line {tb[-1].lineno})" if tb else ""
         error = f"{type(e).__name__}{where}: {e}"
     printed = out.getvalue().rstrip()
-    text = "\n".join(t for t in (text, printed) if t)
-    return json.dumps(dict(text=text, layers=layers, images=images, error=error, controls=_now["controls"]))
+    text, grey = ("\n".join(t for t in (s, printed) if t) for s in (text, grey))
+    return json.dumps(dict(text=text, grey=grey, layers=layers, images=images, error=error, controls=_now["controls"]))
