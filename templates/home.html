@@ -2,7 +2,7 @@
 {% block main %}
 <h1>{{ site.title }}</h1>
 {{ page.body | safe }}
-<p>{% for k, v in site.links.items() %}<a href="{{ v }}">{{ k }}</a>{{ " · " if not loop.last }}{% endfor %}</p>
+<p>{% for k, v in site.links.items() %}<a href="{{ v }}">{{ k }}</a>{{ " | " if not loop.last }}{% endfor %}</p>
 {% if posts %}
 <h2>Recent posts</h2>
 <ul class="list">{% for p in posts[:5] %}<li><time>{{ p.date }}</time> <a href="{{ p.url }}">{{ p.title }}</a></li>{% endfor %}</ul>

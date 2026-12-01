@@ -13,8 +13,8 @@
 <li id="{{ p.id }}" data-topics="{{ p.keywords | join('|') }}" data-title="{{ p.title | striptags }}">
 <div>{% if p.link %}<a href="{{ p.link }}">{{ p.title | safe }}</a>{% else %}{{ p.title | safe }}{% endif %}</div>
 <div>{{ p.authors | safe }}</div>
-<div class="dim">{{ p.year }}{% if p.detail %} · {{ p.detail | safe }}{% endif %}{% if p.note %} · {{ p.note | safe }}{% endif %}</div>
-{% if p.keywords %}<div class="dim">{{ p.keywords | join(" · ") }}</div>{% endif %}
+<div class="dim">{{ p.year }}{% if p.detail %} | {{ p.detail | safe }}{% endif %}{% if p.note %} | {{ p.note | safe }}{% endif %}</div>
+{% if p.keywords %}<div class="dim">{{ p.keywords | join(" | ") }}</div>{% endif %}
 {% if p.abstract %}<details><summary>[abstract]</summary><p>{{ p.abstract | safe }}</p></details>{% endif %}
 <details><summary>[bibtex]</summary><pre class="src">{{ p.bibtex }}</pre></details>
 </li>

@@ -11,7 +11,7 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function spin() {
     for (const c of cells) if (c.plot?.classList.contains("loading"))
-      c.plot.textContent = `${still ? "·" : "|/-\\"[frame % 4]} ${stage}`;
+      c.plot.textContent = `${still ? "*" : "|/-\\"[frame % 4]} ${stage}`;
     frame++;
   }
   for (const c of cells) c.plot?.classList.add("loading");
