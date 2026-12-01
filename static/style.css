@@ -22,6 +22,7 @@ a[aria-current] { text-decoration: underline; }
 h1, h2, h3 { font-size: 1rem; line-height: 1.4; margin: 2rem 0 .75rem; }
 h1 { font-size: 1.3rem; }
 h3 { font-weight: normal; text-decoration: underline; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }  /* for screen readers only */
 footer { margin-top: 4rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 footer, .dim, time, summary { color: var(--dim); }
 sup { line-height: 0; }
