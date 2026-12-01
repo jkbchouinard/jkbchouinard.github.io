@@ -9,7 +9,7 @@
   function draw() {
     const theme = document.documentElement.dataset.theme;
     const dark = theme ? theme === "dark" : osDark.matches;
-    const cols = fig.clientWidth < 560 ? 64 : 92, rows = Math.round(cols * 0.46);
+    const cols = fig.clientWidth < 560 ? 64 : 92, rows = Math.round(cols * 0.42);
     fig.style.setProperty("--cols", cols);
     const n = pts.length / 7, s = Math.sin(yaw), c = Math.cos(yaw), k = cols / 2 / 132;
     const size = cols * rows, depth = new Float32Array(size).fill(-1e9), sum = new Float32Array(size), cnt = new Uint16Array(size);
