@@ -7,6 +7,9 @@ import numpy as np
 
 RAMP = " .:-=+*#%@"
 GLYPHS = "*o+x#@"
+# Border characters by the directions they connect: up, down, left, right.
+BOX = {"ud": "│", "lr": "─", "dr": "┌", "dl": "┐", "ur": "└", "ul": "┘",
+       "udr": "├", "udl": "┤", "dlr": "┬", "ulr": "┴", "udlr": "┼"}
 SX, SY = 4, 8            # subpixels per character cell (cells are twice as tall as wide)
 
 
@@ -41,7 +44,7 @@ def labels(vals):
     if len(vals) == 0:
         return []
     for d in range(1, 9):
-        out = [f"{v + 0.0:.{d}g}" for v in vals]
+        out = [f"{float(f'{v:.{d}g}') + 0.0:g}" for v in vals]
         if len(set(out)) == len(vals) and np.allclose([float(o) for o in out], vals, rtol=1e-6, atol=1e-12):
             return out
     return [f"{v:.4g}" for v in vals]
@@ -58,6 +61,15 @@ def _edges(c, n):
         return np.array([c[0] - 0.5, c[0] + 0.5])
     mid = (c[1:] + c[:-1]) / 2
     return np.r_[2 * c[0] - mid[0], mid, 2 * c[-1] - mid[-1]]
+
+
+def _slot(pos, n, first=-1, last=None):
+    """Cell holding a tick at pos (in cells). Ticks at the ends snap onto the border (-1 or n)."""
+    if pos < 0.5:
+        return first
+    if pos > n - 0.5:
+        return n if last is None else last
+    return int(pos)
 
 
 class Axes:
@@ -164,27 +176,37 @@ class Axes:
         return img
 
     def _colorbar(self, h):
-        """One string per row for the bar at the right edge, and its total width."""
+        """Framed bar for the right edge: h + 2 strings, and their total width."""
         lo, hi = self.mesh[3:]
         span = (hi - lo) or 1.0
         fill = _to_chars(1 - (np.arange(h) + 0.5) / h)
         vals = ticks(lo, lo + span, max(h // 4, 1))
-        at = {min(max(int((lo + span - v) / span * h), 0), h - 1): s for v, s in zip(vals, labels(vals))}
+        at = {_slot((lo + span - v) / span * h, h): s for v, s in zip(vals, labels(vals))}
         wide = max((len(s) for s in at.values()), default=0)
-        rows = [f"  |{c * 2}{'+' if r in at else '|'} {at.get(r, ''):<{wide}}" for r, c in enumerate(fill)]
+        rows = []
+        for r in range(-1, h + 1):
+            tick = "r" if r in at else ""
+            if r == -1:
+                left, mid, right = BOX["dr"], BOX["lr"] * 2, BOX["dl" + tick]
+            elif r == h:
+                left, mid, right = BOX["ur"], BOX["lr"] * 2, BOX["ul" + tick]
+            else:
+                left, mid, right = BOX["ud"], fill[r] * 2, BOX["ud" + tick]
+            rows.append(f"  {left}{mid}{right} {at.get(r, '')}")
         return rows, 7 + wide
 
     def render(self):
         x0, x1 = self._limits(0, self.xlim)
         y0, y1 = self._limits(1, self.ylim)
         legend = [s for s in self.series if s[3]]
-        top = bool(self.title) + bool(self.ylabel) + bool(legend)
+        framed = self.mesh is not None        # heatmaps get a closed frame
+        top = bool(self.title) + bool(self.ylabel) + bool(legend) + framed
         bottom = 2 + bool(self.xlabel)
         h = max(self.rows - top - bottom, 3)
         yt = ticks(y0, y1, max(h // 4, 1))
         yl = labels(yt)
         left = max((len(s) for s in yl), default=0) + 2
-        bar, right = self._colorbar(h) if self.mesh is not None else ([""] * h, 0)
+        bar, right = self._colorbar(h) if framed else ([""] * (h + 2), 0)
         w = max(self.cols - left - 1 - right, 8)
         W, H = w * SX, h * SY
         fx = lambda v: (np.asarray(v) - x0) / (x1 - x0) * W
@@ -221,21 +243,32 @@ class Axes:
             lines.append(" " * left + "   ".join(f"{m} {s[3]}" for m, s in zip(marks, self.series) if s[3]))
         if self.ylabel:
             lines.append(" " * max(left - 1, 0) + self.ylabel)
-        at = {min(max(int(fy(v) / SY), 0), h - 1): s for v, s in zip(yt, yl)}
-        for r in range(h):
-            lab = at.get(r, "")
-            lines.append(f"{lab:>{left - 2}} " + ("+" if lab else "|") + "".join(canvas[r]) + bar[r])
+        yat = {_slot(fy(v) / SY, h, first=-1 if framed else 0): s for v, s in zip(yt, yl)}
         xt = ticks(x0, x1, max(w // 12, 1))
-        axis, text = ["-"] * w, [" "] * (left + w + 1)
-        free = 0
-        for v, s in zip(xt, labels(xt)):
-            c = min(max(int(fx(v) / SX), 0), w - 1)
-            axis[c] = "+"
+        xl = labels(xt)
+        xat = {_slot(fx(v) / SX, w, last=w if framed else w - 1): s for v, s in zip(xt, xl)}
+
+        def ylab(r):
+            return f"{yat.get(r, ''):>{left - 2}} "
+
+        def ytick(r):
+            return "l" if r in yat else ""
+
+        if framed:
+            lines.append(ylab(-1) + BOX["d" + ytick(-1) + "r"] + BOX["lr"] * w + BOX["dl"] + bar[0])
+        for r in range(h):
+            edge = BOX["ud"] if framed else ""
+            lines.append(ylab(r) + BOX["ud" + ytick(r)] + "".join(canvas[r]) + edge + bar[r + 1])
+        corner = BOX["u" + ("d" if -1 in xat else "") + ytick(h) + "r"]
+        axis = "".join(BOX["dlr" if c in xat else "lr"] for c in range(w))
+        end = BOX["u" + ("d" if w in xat else "") + "l"] if framed else ""
+        lines.append(ylab(h) + corner + axis + end + bar[h + 1])
+        text, free = [" "] * (left + w + 1), 0
+        for c, s in xat.items():
             start = min(max(left + c - len(s) // 2, 0), left + w + 1 - len(s))
             if start >= free:
                 text[start:start + len(s)] = s
                 free = start + len(s) + 1
-        lines.append(" " * (left - 1) + "+" + "".join(axis))
         lines.append("".join(text))
         if self.xlabel:
             lines.append(" " * left + self.xlabel.center(w))
