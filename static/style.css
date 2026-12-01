@@ -61,7 +61,7 @@ input[type=range] { appearance: none; width: 14rem; max-width: 45cqw; height: 1.
 input[type=range]::-webkit-slider-thumb { appearance: none; width: .6rem; height: 1.1rem; background: var(--fg); }
 input[type=range]::-moz-range-thumb { width: .6rem; height: 1.1rem; border: 0; border-radius: 0; background: var(--fg); }
 .error { white-space: pre-wrap; border-left: 3px solid var(--fg); }
-.photo { display: block; width: 16rem; margin: 1rem 0; }          /* in color, on purpose */
+.photo { display: block; max-width: min(16rem, 100%); margin: 1rem 0; }          /* in color, on purpose */
 .cvpage { display: block; width: 100%; margin: 1rem 0; border: 1px solid var(--line); background: #fff; filter: grayscale(1); }
 :root[data-theme=dark] .cvpage { filter: grayscale(1) invert(.93); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .cvpage { filter: grayscale(1) invert(.93); } }
