@@ -29,7 +29,8 @@
 {{ page.body | safe }}
 {% endblock %}
 </main>
-<footer>© {{ year }} {{ site.title }} · <a href="/feed.xml">feed</a></footer>
+<footer>© {{ year }} {{ site.title }} · <a href="/feed.xml">feed</a><br>
+The code for this site was written with AI assistance (Claude Code).</footer>
 {% if page.live %}
 <script type="application/json" id="live-config">{{ page.config | tojson }}</script>
 <script src="/static/live.js"></script>
