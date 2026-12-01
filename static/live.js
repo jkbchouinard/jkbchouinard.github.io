@@ -3,6 +3,7 @@
   const config = JSON.parse(document.getElementById("live-config").textContent);
   const cells = [...document.querySelectorAll(".cell")].map(el => ({
     el, plot: el.querySelector(".plot"), controls: el.querySelector(".controls"),
+    view: el.querySelector(".view"),
     error: el.querySelector(".error"), source: el.querySelector("code").textContent,
     setup: el.dataset.setup === "1", cols: +el.dataset.cols, rows: +el.dataset.rows, detail: +el.dataset.detail, values: {}, key: "",
   }));
@@ -74,6 +75,30 @@
     }));
   }
 
+  // Heatmaps are ASCII unless the reader asks for greyscale.
+  function setView(c, grey) {
+    c.plot.classList.toggle("grey", grey);
+    c.view.textContent = grey ? "[ASCII]" : "[Greyscale]";
+    c.view.setAttribute("aria-label", `Show plot in ${grey ? "ASCII" : "greyscale"}`);
+  }
+  for (const c of cells) if (c.view) {
+    setView(c, false);
+    c.view.onclick = () => setView(c, !c.plot.classList.contains("grey"));
+  }
+
+  // Grey is drawn as opacity, so the image follows the theme like the text does.
+  function image({ row, col, w, h, pw, ph, data }) {
+    const el = document.createElement("span"), canvas = document.createElement("canvas");
+    el.className = "image";
+    el.style.cssText = `--row:${row};--col:${col};--w:${w};--h:${h}`;
+    Object.assign(canvas, { width: pw, height: ph });
+    const px = new ImageData(pw, ph), bytes = atob(data);
+    for (let i = 0; i < bytes.length; i++) px.data[4 * i + 3] = bytes.charCodeAt(i);
+    canvas.getContext("2d").putImageData(px, 0, 0);
+    el.append(canvas);
+    return el;
+  }
+
   worker.onmessage = ({ data }) => {
     if (data.type === "stage") { stage = data.text; spin(); }
     else if (data.type === "fatal") fail(data.text);
@@ -87,9 +112,11 @@
       c.plot.classList.remove("loading", "stale");
       if (!r.error || r.text) {
         c.plot.textContent = r.text;
-        for (const { row, col, sx, sy, text } of r.layers) {       // dense plot bodies, laid over the frame
+        c.plot.append(...r.images.map(image));
+        c.view.hidden = !r.images.length;
+        for (const { row, col, sx, sy, text, over } of r.layers) {       // dense plot bodies, laid over the frame
           const el = document.createElement("span");
-          el.className = "layer";
+          el.className = over ? "layer over" : "layer";
           el.textContent = text;
           el.style.cssText = `--row:${row};--col:${col};--sx:${sx};--sy:${sy}`;
           c.plot.append(el);

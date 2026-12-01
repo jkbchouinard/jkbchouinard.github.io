@@ -68,11 +68,12 @@ def make_markdown():
         alt = html.escape(str(attrs.get("alt", "Plot drawn with text characters")), quote=True)
         plot = "" if setup else (
             f'<pre class="plot" role="img" aria-label="{alt}"></pre><div class="controls"></div>')
+        view = "" if setup else '<button class="view" type="button" hidden></button>'
         return (
             f'<figure class="cell" data-cell="{n}" data-setup="{int(setup)}" data-cols="{cols}" '
             f'data-rows="{rows}" data-detail="{detail}" style="--cols:{cols};--rows:{rows}">{plot}'
             f'<pre class="error" role="alert" hidden></pre>'
-            f'<details><summary>[{"Setup" if setup else "Source"}]</summary>'
+            f'{view}<details><summary>[{"Setup" if setup else "Source"}]</summary>'
             f'<pre class="src"><code>{html.escape(tok.content)}</code></pre></details></figure>\n')
 
     md.renderer.rules["fence"] = fence

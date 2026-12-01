@@ -6,7 +6,11 @@ in light and dark themes. Labels are placed as real text, never rasterized.
 With detail > 1 the plot body is drawn with about detail x detail smaller characters per cell,
 rounded so that whole characters exactly fill the frame.
 render() then leaves the body blank and lists it in Axes.layers for the page to overlay.
+Heatmaps also list greyscale versions of their body and colorbar in Axes.images, plus any
+series drawn over them, for the page's optional greyscale view.
 """
+import base64
+
 import numpy as np
 
 RAMP = " .:-=+*#%@"
@@ -14,6 +18,7 @@ GLYPHS = "*o+x#@"
 # Border characters by the directions they connect: up, down, left, right.
 BOX = {"ud": "│", "lr": "─", "dr": "┌", "dl": "┐", "ur": "└", "ul": "┘",
        "udr": "├", "udl": "┤", "dlr": "┬", "ulr": "┴", "udlr": "┼"}
+PX, PY = 8, 16           # greyscale pixels per cell
 SX, SY = 4, 8            # subpixels per character cell (cells are twice as tall as wide)
 
 
@@ -84,7 +89,7 @@ class Axes:
         self.title, self.xlabel, self.ylabel = title, xlabel, ylabel
         self.xlim, self.ylim = xlim, ylim
         self.detail = detail                 # None: 1.5 for heatmaps, 1 otherwise
-        self.series, self.mesh, self.layers = [], None, []
+        self.series, self.mesh, self.layers, self.images = [], None, [], []
 
     # ---- drawing calls
 
@@ -182,6 +187,23 @@ class Axes:
                 img[np.clip(iy + dy, 0, H - 1), np.clip(ix + dx, 0, W - 1)] = 1
         return img
 
+    def _sample(self, W, H, x0, x1, y0, y1):
+        """Heatmap values on a W x H grid over the limits (top row first), NaN outside the mesh."""
+        ex, ey, z = self.mesh[:3]
+        xv = x0 + (np.arange(W) + 0.5) / W * (x1 - x0)
+        yv = y1 - (np.arange(H) + 0.5) / H * (y1 - y0)
+        ci, ri = np.searchsorted(ex, xv, "right") - 1, np.searchsorted(ey, yv, "right") - 1
+        inside = ((ri >= 0) & (ri < z.shape[0]))[:, None] & ((ci >= 0) & (ci < z.shape[1]))[None]
+        img = z[np.clip(ri, 0, z.shape[0] - 1)[:, None], np.clip(ci, 0, z.shape[1] - 1)[None]]
+        return np.where(inside, img, np.nan)
+
+    @staticmethod
+    def _image(grey, row, col, w, h):
+        """A 0..1 array as 8-bit grey, with its place in cells."""
+        px = np.round(np.clip(np.nan_to_num(grey), 0, 1) * 255).astype(np.uint8)
+        return dict(row=row, col=col, w=w, h=h, pw=px.shape[1], ph=px.shape[0],
+                    data=base64.b64encode(px.tobytes()).decode())
+
     def _colorbar(self, h, n, wide_fill, dense):
         """Framed bar for the right edge: h + 2 strings, their total width, and the fill."""
         lo, hi = self.mesh[3:]
@@ -225,16 +247,11 @@ class Axes:
         canvas = np.full((nh, nw), " ")
 
         if self.mesh is not None:
-            ex, ey, z, lo, hi = self.mesh
-            xv = x0 + (np.arange(W) + 0.5) / W * (x1 - x0)
-            yv = y1 - (np.arange(H) + 0.5) / H * (y1 - y0)
-            ci, ri = np.searchsorted(ex, xv, "right") - 1, np.searchsorted(ey, yv, "right") - 1
-            inside = ((ri >= 0) & (ri < z.shape[0]))[:, None] & ((ci >= 0) & (ci < z.shape[1]))[None]
-            img = z[np.clip(ri, 0, z.shape[0] - 1)[:, None], np.clip(ci, 0, z.shape[1] - 1)[None]]
-            grey = (_cell_mean(np.where(inside, img, np.nan)) - lo) / ((hi - lo) or 1.0)
+            lo, hi = self.mesh[3:]
+            grey = (_cell_mean(self._sample(W, H, x0, x1, y0, y1)) - lo) / ((hi - lo) or 1.0)
             canvas = _to_chars(grey)
 
-        marks = []
+        marks, over = [], np.full((nh, nw), " ")       # over: glyphs drawn on top of a heatmap
         single = len(self.series) == 1 and self.mesh is None
         for i, (kind, x, y, _, glyph) in enumerate(self.series):
             ink = _cell_mean(self._raster(kind, fx(x), fy(y), W, H))
@@ -244,7 +261,7 @@ class Axes:
                 marks.append("#")
             else:
                 g = glyph or GLYPHS[i % len(GLYPHS)]
-                canvas = np.where(ink > 0.12, g, canvas)
+                canvas, over = np.where(ink > 0.12, g, canvas), np.where(ink > 0.12, g, over)
                 marks.append(g)
 
         lines = []
@@ -268,9 +285,19 @@ class Axes:
         if framed:
             lines.append(ylab(-1) + BOX["d" + ytick(-1) + "r"] + BOX["lr"] * w + BOX["dl"] + bar[0])
         body = ["".join(row) for row in canvas]
-        self.layers = []
+        self.layers, self.images = [], []
+        if framed:                            # greyscale reaches the frame lines, half a cell further out
+            lo, hi = self.mesh[3:]
+            body_img = (self._sample(w * PX, h * PY, x0, x1, y0, y1) - lo) / ((hi - lo) or 1.0)
+            bar_img = np.linspace(1, 0, h * PY)[:, None]
+            at = len(lines) - 0.5
+            self.images = [self._image(body_img, at, left - 0.5, w + 1, h + 1),
+                           self._image(bar_img, at, left + w + 3.5, 3, h + 1)]
+            if self.series:
+                self.layers.append(dict(row=len(lines), col=left, sx=w / nw, sy=h / nh, over=True,
+                                        text="\n".join("".join(row) for row in over)))
         if k > 1:
-            self.layers = [dict(row=len(lines), col=left, sx=w / nw, sy=h / nh, text="\n".join(body))]
+            self.layers.append(dict(row=len(lines), col=left, sx=w / nw, sy=h / nh, text="\n".join(body)))
             if framed:
                 self.layers.append(dict(row=len(lines), col=left + w + 4, sx=2 / barw, sy=h / nh,
                                         text="\n".join(fill)))

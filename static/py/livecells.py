@@ -67,7 +67,7 @@ def run(i, values_json):
     _now.update(values=json.loads(values_json), controls=[], axes=[],
                 setup=cell["setup"], cols=cell["cols"], rows=cell["rows"], detail=cell["detail"] or None)
     out, error = io.StringIO(), None
-    text, layers = "", []
+    text, layers, images = "", [], []
     try:
         with contextlib.redirect_stdout(out):
             exec(compile(cell["source"], f"<cell {i + 1}>", "exec"), _ns)
@@ -75,6 +75,7 @@ def run(i, values_json):
         for ax in _now["axes"]:
             parts.append(ax.render())
             layers += [dict(la, row=la["row"] + row) for la in ax.layers]
+            images += [dict(im, row=im["row"] + row) for im in ax.images]
             row += parts[-1].count("\n") + 2
         text = "\n\n".join(parts)
     except Exception as e:
@@ -83,4 +84,4 @@ def run(i, values_json):
         error = f"{type(e).__name__}{where}: {e}"
     printed = out.getvalue().rstrip()
     text = "\n".join(t for t in (text, printed) if t)
-    return json.dumps(dict(text=text, layers=layers, error=error, controls=_now["controls"]))
+    return json.dumps(dict(text=text, layers=layers, images=images, error=error, controls=_now["controls"]))
