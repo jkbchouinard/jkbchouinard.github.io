@@ -163,17 +163,29 @@ class Axes:
                 img[np.clip(iy + dy, 0, H - 1), np.clip(ix + dx, 0, W - 1)] = 1
         return img
 
+    def _colorbar(self, h):
+        """One string per row for the bar at the right edge, and its total width."""
+        lo, hi = self.mesh[3:]
+        span = (hi - lo) or 1.0
+        fill = _to_chars(1 - (np.arange(h) + 0.5) / h)
+        vals = ticks(lo, lo + span, max(h // 4, 1))
+        at = {min(max(int((lo + span - v) / span * h), 0), h - 1): s for v, s in zip(vals, labels(vals))}
+        wide = max((len(s) for s in at.values()), default=0)
+        rows = [f"  |{c * 2}{'+' if r in at else '|'} {at.get(r, ''):<{wide}}" for r, c in enumerate(fill)]
+        return rows, 7 + wide
+
     def render(self):
         x0, x1 = self._limits(0, self.xlim)
         y0, y1 = self._limits(1, self.ylim)
         legend = [s for s in self.series if s[3]]
         top = bool(self.title) + bool(self.ylabel) + bool(legend)
-        bottom = 2 + bool(self.xlabel) + (self.mesh is not None)
+        bottom = 2 + bool(self.xlabel)
         h = max(self.rows - top - bottom, 3)
         yt = ticks(y0, y1, max(h // 4, 1))
         yl = labels(yt)
         left = max((len(s) for s in yl), default=0) + 2
-        w = max(self.cols - left - 1, 8)
+        bar, right = self._colorbar(h) if self.mesh is not None else ([""] * h, 0)
+        w = max(self.cols - left - 1 - right, 8)
         W, H = w * SX, h * SY
         fx = lambda v: (np.asarray(v) - x0) / (x1 - x0) * W
         fy = lambda v: (y1 - np.asarray(v)) / (y1 - y0) * H
@@ -212,7 +224,7 @@ class Axes:
         at = {min(max(int(fy(v) / SY), 0), h - 1): s for v, s in zip(yt, yl)}
         for r in range(h):
             lab = at.get(r, "")
-            lines.append(f"{lab:>{left - 2}} " + ("+" if lab else "|") + "".join(canvas[r]))
+            lines.append(f"{lab:>{left - 2}} " + ("+" if lab else "|") + "".join(canvas[r]) + bar[r])
         xt = ticks(x0, x1, max(w // 12, 1))
         axis, text = ["-"] * w, [" "] * (left + w + 1)
         free = 0
@@ -227,6 +239,4 @@ class Axes:
         lines.append("".join(text))
         if self.xlabel:
             lines.append(" " * left + self.xlabel.center(w))
-        if self.mesh is not None:
-            lines.append(" " * left + f"{self.mesh[3]:.3g} [{RAMP}] {self.mesh[4]:.3g}".center(w))
         return "\n".join(s.rstrip() for s in lines)
