@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block main %}
-<h1>{{ site.title }}</h1>
+<h1 class="sr-only">{{ page.title }} {{ site.title }}</h1>
+<div class="card">
 {% if photo %}<img class="photo" src="{{ photo }}" alt="Photo of {{ site.title }}">{% endif %}
-{{ page.body | safe }}
 <p>{% for k, v in site.links.items() %}<a href="{{ v }}">{{ k }}</a>{{ " | " if not loop.last }}{% endfor %}</p>
+</div>
+<hr>
+{{ page.body | safe }}
 {% endblock %}
