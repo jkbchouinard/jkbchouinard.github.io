@@ -1,4 +1,4 @@
-points.bin is a surface derived from the ICBM 152 2009a nonlinear symmetric template
+points.bin, icon.png and icon-frames.png are made from a surface derived from the ICBM 152 2009a nonlinear symmetric template
 (https://www.bic.mni.mcgill.ca/ServicesAtlases/ICBM152NLin2009), as converted by nilearn.
 
 Copyright (C) 1993-2004 Louis Collins, McConnell Brain Imaging Centre, Montreal

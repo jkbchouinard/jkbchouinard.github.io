@@ -4,7 +4,8 @@
   const RAMP = " .:-=+*#%@", FPS = 12, SECONDS_PER_TURN = 30;
   const LO = 0.06, HI = 0.88;                 // brightness range mapped onto the ramp
   const osDark = matchMedia("(prefers-color-scheme: dark)");
-  let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, visible = false, pts, yaw = 0, last = 0, timer = 0;
+  const saved = (() => { try { return localStorage.brainPaused } catch { return null } })();
+  let paused = saved === "1" || (saved == null && matchMedia("(prefers-reduced-motion: reduce)").matches), visible = false, pts, yaw = 0, last = 0, timer = 0;
 
   function draw() {
     const theme = document.documentElement.dataset.theme;
@@ -77,7 +78,12 @@
   fig.hidden = false;
   draw();
   update();
-  button.onclick = () => { paused = !paused; update(); };
+  button.onclick = () => {
+    paused = !paused;
+    try { localStorage.brainPaused = paused ? "1" : "0"; } catch {}
+    dispatchEvent(new CustomEvent("brainpause", { detail: paused }));   // the tab icon listens too
+    update();
+  };
   document.addEventListener("visibilitychange", update);
   new IntersectionObserver(e => { visible = e[e.length - 1].isIntersecting; update(); }).observe(fig);
   new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ["data-theme"] });
