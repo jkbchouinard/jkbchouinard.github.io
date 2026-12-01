@@ -63,7 +63,7 @@ def make_markdown():
             return plain(tokens, i, options, env)
         n = env["cells"] = env.get("cells", -1) + 1
         cols, rows = int(attrs.get("cols", 80)), int(attrs.get("rows", 24))
-        detail = int(attrs.get("detail", 0))       # 0: let the plot decide
+        detail = float(attrs.get("detail", 0))      # 0: let the plot decide
         setup = "setup" in attrs
         alt = html.escape(str(attrs.get("alt", "Plot drawn with text characters")), quote=True)
         plot = "" if setup else (

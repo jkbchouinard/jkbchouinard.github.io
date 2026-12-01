@@ -87,11 +87,11 @@
       c.plot.classList.remove("loading", "stale");
       if (!r.error || r.text) {
         c.plot.textContent = r.text;
-        for (const { row, col, k, text } of r.layers) {       // dense plot bodies, laid over the frame
+        for (const { row, col, sx, sy, text } of r.layers) {       // dense plot bodies, laid over the frame
           const el = document.createElement("span");
           el.className = "layer";
           el.textContent = text;
-          el.style.cssText = `--row:${row};--col:${col};--k:${k}`;
+          el.style.cssText = `--row:${row};--col:${col};--sx:${sx};--sy:${sy}`;
           c.plot.append(el);
         }
         c.plot.style.setProperty("--cols", Math.max(c.cols, ...r.text.split("\n").map(l => l.length)));
