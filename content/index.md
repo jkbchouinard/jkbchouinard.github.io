@@ -2,7 +2,7 @@
 title: Home
 template: home.html
 ---
+<br>
+<center><u>Welcome</u></center>
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+Welcome to this website---a home for my musings and ramblings. My name is Jake, and I am a researcher in the field of theoretical neuroscience. My research niche is at the intersection of learning and memory. Neurobiological systems exhibit an exceptional ability to experience, learn, and generalize. This ability arises from the biological structure of memory and its peripheral mechanisms that enable replay and system-level consolidation.

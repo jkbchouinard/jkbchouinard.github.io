@@ -4,6 +4,7 @@ date: 2026-12-01
 kind: technical
 keywords: [ASCII plots]
 description: A placeholder post with a seeded heatmap drawn in text.
+draft: true
 ---
 
 Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
