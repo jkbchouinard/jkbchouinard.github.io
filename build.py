@@ -3,7 +3,7 @@
 
   python build.py                 build
   python build.py --drafts        build, including drafts
-  python build.py serve           build with drafts, then serve at localhost:8000
+  python build.py serve           build, then serve at localhost:8000 (add --drafts for drafts)
   python build.py new post "T"    start a blog post
   python build.py new page "T"    start a page
 """
@@ -274,8 +274,8 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if args[:1] == ["new"] and len(args) == 3 and args[1] in ("post", "page"):
         new(args[1], args[2])
-    elif args == ["serve"]:
-        build(drafts=True)
+    elif args in (["serve"], ["serve", "--drafts"], ["--drafts", "serve"]):
+        build(drafts="--drafts" in args)
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(OUT))
         print("http://localhost:8000")
         http.server.ThreadingHTTPServer(("127.0.0.1", 8000), handler).serve_forever()
