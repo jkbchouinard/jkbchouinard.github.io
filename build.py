@@ -50,7 +50,9 @@ def make_markdown():
     def math(src, opts):
         return convert(src, display="block" if opts["display_mode"] else "inline")
 
-    md = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
+    # typographer: curly quotes, -- and --- as en and em dashes, ... as an ellipsis (never inside code)
+    md = MarkdownIt("commonmark", {"html": True, "typographer": True})
+    md.enable(["table", "strikethrough", "replacements", "smartquotes"])
     md.use(dollarmath_plugin, renderer=math, double_inline=True).use(footnote_plugin)
     plain = md.renderer.rules.get("fence", md.renderer.fence)
 
