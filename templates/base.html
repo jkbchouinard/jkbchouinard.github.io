@@ -6,6 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <title>{% if page.url != "/" %}{{ page.title }} | {% endif %}{{ site.title }}</title>
 <meta name="description" content="{{ page.description | default(site.description) }}">
+<meta name="robots" content="noai, noimageai">
+<meta name="tdm-reservation" content="1">
 <link id="icon" rel="icon" type="image/png" href="/static/brain/icon.png">
 <link rel="preload" href="/static/fonts/go-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css?v={{ v }}">
@@ -30,7 +32,7 @@
 {% endblock %}
 </main>
 <footer>© {{ year }} {{ site.title }} | <a href="/feed.xml">Feed</a><br><br>
-While the framework for this site, including ASCII plot rendering and animation, was generated with assistance from AI tools, namely Claude Code, the content of each webpage is entirely human-generated.</footer>
+While the framework for this site, including ASCII plot rendering and animation, was generated with assistance from AI tools, namely Claude Code, the content of each webpage is entirely human-generated. Happy reading!</footer>
 {% if page.live %}
 <script type="application/json" id="live-config">{{ page.config | tojson }}</script>
 <script src="/static/live.js?v={{ v }}"></script>

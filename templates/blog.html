@@ -13,7 +13,7 @@
 <ul class="list posts" id="items">
 {% for p in posts %}
 <li data-topics="{{ p.keywords | join('|') }}" data-kind="{{ p.kind }}" data-title="{{ p.title }}"><time>{{ p.date }}</time>
-<div><a href="{{ p.url }}">{{ p.title }}</a>
+<div><a href="{{ p.url }}">{{ p.title_html | safe }}</a>
 {% if p.description is defined %}<div>{{ p.description }}</div>{% endif %}
 <div class="dim">{{ p.kind | capitalize }}{% for k in p.keywords %} | {{ k }}{% endfor %}</div></div></li>
 {% endfor %}

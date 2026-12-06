@@ -4,7 +4,7 @@
 {{ page.body | safe }}
 {% if posts %}
 <h2>Recent posts</h2>
-<ul class="list">{% for p in posts[:5] %}<li><time>{{ p.date }}</time> <a href="{{ p.url }}">{{ p.title }}</a></li>{% endfor %}</ul>
+<ul class="list">{% for p in posts[:5] %}<li><time>{{ p.date }}</time> <a href="{{ p.url }}">{{ p.title_html | safe }}</a></li>{% endfor %}</ul>
 {% endif %}
 <h2>Recent publications</h2>
 <ul class="list">{% for p in pubs[:3] %}<li><time>{{ p.year }}</time> {% if p.link %}<a href="{{ p.link }}">{{ p.title | safe }}</a>{% else %}{{ p.title | safe }}{% endif %}</li>{% endfor %}</ul>
