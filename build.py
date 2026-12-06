@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static site builder: content/ + templates/ + static/ -> _site/
+"""Static site builder: content/ + templates/ + static/ + root/ -> _site/
 
   python build.py                 build
   python build.py --drafts        build, including drafts
@@ -89,7 +89,17 @@ def read_page(path, md):
     env = {}
     page = {"title": path.stem, **meta, "body": md.render(text, env)}
     page["live"] = "cells" in env
+    # Titles and descriptions may use inline Markdown (*Trolls*): HTML for headings and lists,
+    # plain text for <title>, meta tags and the feed.
+    page["title_html"] = md.renderInline(str(page["title"]))
+    page["title"] = plain(page["title_html"])
+    if "description" in page:
+        page["description"] = plain(md.renderInline(str(page["description"])))
     return page
+
+
+def plain(fragment):
+    return html.unescape(re.sub(r"<[^>]+>", "", fragment))
 
 
 # ------------------------------------------------------------ publications
@@ -202,6 +212,7 @@ def build(drafts=False):
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(ROOT / "static", OUT / "static", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(ROOT / "root", OUT, dirs_exist_ok=True)     # robots.txt, .well-known/, ... as is
 
     # Added to asset URLs as ?v=..., so browsers fetch new files as soon as any of them changes.
     digest = hashlib.sha256()
