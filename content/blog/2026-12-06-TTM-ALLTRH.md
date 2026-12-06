@@ -41,4 +41,7 @@ Branch, just like the Bergens, realized that his misery is not due to some exter
 
 Both Branch and the Bergens came to realize that their salvation could not be found in external validation or arbitrary sources of pleasure, but rather, it was the confidence in their own spirits that would allow them to find happiness within themselves through radical hope. For the Bergens, this radical hope displaced their long-standing belief that they needed Troll consumption to be happy. Rather, they opened themselves to the world and to each other, finding happiness in themselves. For Branch, this radical hope displaced his long-standing pessimism. By realizing that hope is not something to be looked down upon, Branch opened himself to the possibility that things could be *good*, finding happiness in himself. 
 
-Ultimately, Branch and the Bergens find their hope and consequently their happiness. The Bergens' hopes undermine the social organization of their society and its long-held beliefs around happiness. Branch's hope pulls him closer to his own society and its rather up-beat community.
+Ultimately, Branch and the Bergens find their hope and consequently their happiness. The Bergens' hopes undermine the social organization of their society and its long-held beliefs around happiness, whereas Branch's hope pulls him closer to his own society. In short, *Trolls* is a love letter to radical hope and about how rejecting expectations of what should make you happy or what happiness is can allow us to find it; all we need to do is hope: hope that things can get better, hope that happiness is possible, and hope that no matter what happens, things will be okay.
+
+Cheers, \
+$\mathcal{J.C.}$
