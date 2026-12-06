@@ -75,7 +75,7 @@
     }));
   }
 
-  // Heatmaps are ASCII unless the reader asks for greyscale.
+  // Plots are ASCII unless the reader asks for greyscale (heatmaps as images, line plots as vectors).
   function setView(c, grey) {
     c.plot.classList.toggle("grey", grey);
     if (c.text) c.text.data = grey ? c.texts.grey : c.texts.ascii;
@@ -95,14 +95,18 @@
   addEventListener("resize", rule);
 
   // Grey is drawn as opacity, so the image follows the theme like the text does.
-  function image({ row, col, w, h, pw, ph, ticks, data }) {
+  // Line plots come as polylines instead (series), drawn at screen resolution and redrawn on resize.
+  function image({ row, col, w, h, pw, ph, ticks, data, frame, clip, series }) {
     const el = document.createElement("span"), canvas = document.createElement("canvas");
-    el.className = "image";
+    el.className = series ? `image ${frame}` : "image";
     el.style.cssText = `--row:${row};--col:${col};--w:${w};--h:${h}`;
-    Object.assign(canvas, { width: pw, height: ph });
-    const px = new ImageData(pw, ph), bytes = atob(data);
-    for (let i = 0; i < bytes.length; i++) px.data[4 * i + 3] = bytes.charCodeAt(i);
-    canvas.getContext("2d").putImageData(px, 0, 0);
+    if (series) { drawers.set(canvas, () => vectors(canvas, clip, series)); sizes.observe(canvas); }
+    else {
+      Object.assign(canvas, { width: pw, height: ph });
+      const px = new ImageData(pw, ph), bytes = atob(data);
+      for (let i = 0; i < bytes.length; i++) px.data[4 * i + 3] = bytes.charCodeAt(i);
+      canvas.getContext("2d").putImageData(px, 0, 0);
+    }
     el.append(canvas);
     for (const side in ticks) for (const at of ticks[side]) {
       const tick = document.createElement("i");
@@ -111,6 +115,37 @@
       el.append(tick);
     }
     return el;
+  }
+
+  // One observer for every vector canvas: draws each when it gets a size (shown, resized, zoomed).
+  const drawers = new WeakMap();
+  const sizes = new ResizeObserver(entries => { for (const e of entries) drawers.get(e.target)?.(); });
+
+  // Greyscale series styles, in line widths: solid, dashed, dotted, dash-dot (round caps make the dots).
+  const DASHES = [[], [4, 4], [0.01, 3], [4, 3, 0.01, 3]];
+  function vectors(canvas, clip, series) {
+    const { width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return;                          // hidden: drawn when shown
+    const W = canvas.width = Math.round(width * devicePixelRatio);
+    const H = canvas.height = Math.round(height * devicePixelRatio);
+    const g = canvas.getContext("2d"), lw = 1.4 * devicePixelRatio;
+    g.beginPath();
+    g.rect(clip[0] * W, clip[1] * H, (clip[2] - clip[0]) * W, (clip[3] - clip[1]) * H);
+    g.clip();
+    Object.assign(g, { lineWidth: lw, lineCap: "round", lineJoin: "round" });
+    for (const { kind, style, points } of series) {
+      g.setLineDash(kind === "line" ? DASHES[style].map(d => d * lw) : []);
+      g.beginPath();
+      let pen = false;
+      for (const p of points) {
+        if (!p) { pen = false; continue; }
+        const x = p[0] * W, y = p[1] * H;
+        if (kind === "scatter") { g.moveTo(x + 1.5 * lw, y); g.arc(x, y, 1.5 * lw, 0, 2 * Math.PI); }
+        else if (pen) g.lineTo(x, y);
+        else { g.moveTo(x, y); pen = true; }
+      }
+      if (kind === "scatter" && style === 0) g.fill(); else g.stroke();   // later scatter series are hollow
+    }
   }
 
   worker.onmessage = ({ data }) => {
@@ -127,6 +162,7 @@
       if (!r.error || r.text) {
         c.texts = { ascii: r.text, grey: r.grey };
         c.text = document.createTextNode(c.plot.classList.contains("grey") && r.images.length ? r.grey : r.text);
+        for (const old of c.plot.querySelectorAll("canvas")) sizes.unobserve(old);
         c.plot.replaceChildren(c.text);
         c.plot.append(...r.images.map(image));
         c.view.hidden = !r.images.length;

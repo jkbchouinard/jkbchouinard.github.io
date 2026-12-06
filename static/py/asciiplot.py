@@ -16,9 +16,11 @@ import numpy as np
 
 RAMP = " .:-=+*#%@"
 GLYPHS = "*o+x#@"
+DASHES = 4               # greyscale line styles: solid, dashed, dotted, dash-dot (drawn by the page)
 # Border characters by the directions they connect: up, down, left, right.
 BOX = {"ud": "│", "lr": "─", "dr": "┌", "dl": "┐", "ur": "└", "ul": "┘",
        "udr": "├", "udl": "┤", "dlr": "┬", "ulr": "┴", "udlr": "┼"}
+CELL = 1.15 / 0.6        # character cell height / width on the page (line-height / Go Mono advance)
 PX, PY = 8, 16           # greyscale pixels per cell
 NO_BOX = {ord(c): " " for c in BOX.values()}
 SX, SY = 4, 8            # subpixels per character cell (cells are twice as tall as wide)
@@ -84,15 +86,29 @@ def _slot(pos, n, first=-1, last=None):
 
 
 class Axes:
-    def __init__(self, cols=80, rows=24, title="", xlabel="", ylabel="", xlim=None, ylim=None, detail=None):
+    def __init__(self, cols=80, rows=24, title="", xlabel="", ylabel="", xlim=None, ylim=None, detail=None,
+                 sharex=None, sharey=None, xticks=None, yticks=None, aspect=None):
+        """sharex/sharey: another Axes whose limits this one always matches. Axes sharing x
+        also line up their plot areas, and only the last one created shows x tick labels,
+        so draw them top to bottom. xticks/yticks: tick values to use instead of automatic
+        ones (shared like the limits; values outside the limits are dropped).
+        aspect: "equal" (or 1) makes a unit of x as long on screen as a unit of y; a number a
+        makes a unit of y a times as long. The limits stay; the plot area shrinks to fit."""
         if detail is not None and not 1 <= detail <= 4:
             raise ValueError("detail must be between 1 and 4")
         self.cols, self.rows = cols, rows
         self.title, self.xlabel, self.ylabel = title, xlabel, ylabel
         self.xlim, self.ylim = xlim, ylim
+        self.xticks, self.yticks = xticks, yticks   # None: automatic
+        self.aspect = 1.0 if aspect == "equal" else None if aspect is None else float(aspect)
         self.detail = detail                 # None: 1.5 for heatmaps, 1 otherwise
         self.series, self.mesh, self.layers, self.images = [], None, [], []
         self.unframed = ""
+        # Groups are lists shared by every member, so limits and layout can be pooled.
+        self._groups = [sharex._groups[0] if sharex is not None else [],
+                        sharey._groups[1] if sharey is not None else []]
+        for g in self._groups:
+            g.append(self)
 
     # ---- drawing calls
 
@@ -138,13 +154,27 @@ class Axes:
 
     # ---- rendering
 
-    def _limits(self, axis, given):
+    def _ticks(self, axis, lo, hi, n):
+        """Tick values: given ones (pooled over the sharing group) inside [lo, hi], else automatic."""
+        given = next((t for a in self._groups[axis] if (t := (a.xticks, a.yticks)[axis]) is not None), None)
+        if given is None:
+            return ticks(lo, hi, n)
+        a, b = min(lo, hi), max(lo, hi)
+        span = (b - a) * 1e-9
+        return np.array([v for v in map(float, given) if a - span <= v <= b + span])
+
+    def _limits(self, axis):
+        """Limits for x (axis 0) or y (1), pooled over every Axes sharing that axis."""
+        group = self._groups[axis]
+        given = next((lim for a in group if (lim := (a.xlim, a.ylim)[axis]) is not None), None)
+        meshes = [a.mesh for a in group if a.mesh is not None]
         if given is not None:
             lo, hi = map(float, given)
-        elif self.mesh is not None:
-            lo, hi = self.mesh[axis][0], self.mesh[axis][-1]
+        elif meshes:
+            lo = min(min(m[axis][0], m[axis][-1]) for m in meshes)
+            hi = max(max(m[axis][0], m[axis][-1]) for m in meshes)
         else:
-            vals = np.concatenate([s[1 + axis] for s in self.series] or [np.zeros(0)])
+            vals = np.concatenate([s[1 + axis] for a in group for s in a.series] or [np.zeros(0)])
             vals = vals[np.isfinite(vals)]
             lo, hi = (vals.min(), vals.max()) if vals.size else (0.0, 1.0)
             if axis == 1 and hi > lo:
@@ -227,22 +257,51 @@ class Axes:
             rows.append(f"  {left}{mid}{right} {at.get(r, '')}")
         return rows, 7 + wide, [c * wide_fill for c in fill], list(at)
 
-    def render(self):
-        x0, x1 = self._limits(0, self.xlim)
-        y0, y1 = self._limits(1, self.ylim)
-        legend = [s for s in self.series if s[3]]
+    def _layout(self):
+        """Body height, y ticks, left margin, detail, and colorbar parts, before any x alignment."""
+        y0, y1 = self._limits(1)
         framed = self.mesh is not None        # heatmaps get a closed frame
-        top = bool(self.title) + bool(self.ylabel) + bool(legend) + framed
-        bottom = 2 + bool(self.xlabel)
+        top = bool(self.title) + bool(self.ylabel) + any(s[3] for s in self.series) + framed
+        bottom = 1 + self._xticklabels + bool(self.xlabel)
         h = max(self.rows - top - bottom, 3)
-        yt = ticks(y0, y1, max(h // 4, 1))
-        yl = labels(yt)
-        left = max((len(s) for s in yl), default=0) + 2
         k = self.detail or (1.5 if framed else 1)
-        nh = round(h * k)                     # body size in (possibly smaller) characters
         barw = round(2 * k)
-        bar, right, fill, bar_at = self._colorbar(h, nh, barw, k > 1) if framed else ([""] * (h + 2), 0, [], [])
-        w = max(self.cols - left - 1 - right, 8)
+        for _ in range(3):                    # an aspect may shrink h, which changes ticks and margins
+            yt = self._ticks(1, y0, y1, max(h // 4, 1))
+            yl = labels(yt)
+            left = max((len(s) for s in yl), default=0) + 2
+            nh = round(h * k)                 # body size in (possibly smaller) characters
+            bar = self._colorbar(h, nh, barw, k > 1) if framed else ([""] * (h + 2), 0, [], [])
+            w = max(self.cols - left - 1 - bar[1], 8)
+            if self.aspect is None:
+                break
+            x0, x1 = self._limits(0)
+            per_col = self.aspect * abs(y1 - y0) / abs(x1 - x0) / CELL   # body rows per body column
+            if h > w * per_col + 0.5:         # too tall: shorten, then lay out again
+                h = max(round(w * per_col), 3)
+                continue
+            w = max(round(h / per_col), 8)    # too wide (or right): narrow to fit
+            break
+        return h, yt, yl, left, k, nh, barw, bar, w
+
+    @property
+    def _xticklabels(self):
+        """Axes sharing x label only the last (bottom) one; the rest keep just the tick marks."""
+        return self._groups[0][-1] is self
+
+    def render(self):
+        x0, x1 = self._limits(0)
+        y0, y1 = self._limits(1)
+        legend = [s for s in self.series if s[3]]
+        framed = self.mesh is not None
+        h, yt, yl, left, k, nh, barw, (bar, right, fill, bar_at), w = self._layout()
+        if len(self._groups[0]) > 1:          # line up plot areas with the others sharing x
+            edges = []
+            for a in self._groups[0]:
+                lay = a._layout()
+                edges.append((lay[3], lay[3] + lay[8]))
+            left = max(l for l, _ in edges)
+            w = max(min(r for _, r in edges) - left, 8)
         nw = round(w * k)
         W, H = nw * SX, nh * SY
         fx = lambda v: (np.asarray(v) - x0) / (x1 - x0) * W
@@ -267,15 +326,20 @@ class Axes:
                 canvas, over = np.where(ink > 0.12, g, canvas), np.where(ink > 0.12, g, over)
                 marks.append(g)
 
-        lines = []
+        lines, grey_legend = [], None
         if self.title:
             lines.append(" " * left + self.title.center(w).rstrip())
         if legend:
-            lines.append(" " * left + "   ".join(f"{m} {s[3]}" for m, s in zip(marks, self.series) if s[3]))
+            entries = [(i, m, s[3]) for i, (m, s) in enumerate(zip(marks, self.series)) if s[3]]
+            lines.append(" " * left + "   ".join(f"{m} {label}" for _, m, label in entries))
+            grey_legend, col = (len(lines) - 1, []), left    # greyscale: a short line sample per entry
+            for i, _, label in entries:
+                grey_legend[1].append((i, col))
+                col += 4 + len(label) + 3
         if self.ylabel:
             lines.append(" " * max(left - 1, 0) + self.ylabel)
         yat = {_slot(fy(v) / H * h, h, first=-1 if framed else 0): s for v, s in zip(yt, yl)}
-        xt = ticks(x0, x1, max(w // 12, 1))
+        xt = self._ticks(0, x0, x1, max(w // 12, 1))
         xl = labels(xt)
         xat = {_slot(fx(v) / W * w, w, last=w if framed else w - 1): s for v, s in zip(xt, xl)}
 
@@ -302,6 +366,9 @@ class Axes:
             if self.series:
                 self.layers.append(dict(row=len(lines), col=left, sx=w / nw, sy=h / nh, over=True,
                                         text="\n".join("".join(row) for row in over)))
+        elif self.series:
+            self.images = self._vectors(len(lines), left, w, h, fx, fy, W, H, yat, xat, grey_legend)
+        body_row = len(lines)
         if k > 1:
             self.layers.append(dict(row=len(lines), col=left, sx=w / nw, sy=h / nh, text="\n".join(body)))
             if framed:
@@ -321,9 +388,40 @@ class Axes:
             if start >= free:
                 text[start:start + len(s)] = s
                 free = start + len(s) + 1
-        lines.append("".join(text))
+        if self._xticklabels:
+            lines.append("".join(text))
         if self.xlabel:
             lines.append(" " * left + self.xlabel.center(w))
         out = "\n".join(s.rstrip() for s in lines)
-        self.unframed = out.translate(NO_BOX) if framed else out
+        if not framed and self.series:      # the greyscale view draws the body and legend marks itself
+            for r in range(body_row, body_row + h):
+                lines[r] = lines[r][:left] + " " * w + lines[r][left + w:]
+            if grey_legend:
+                lines[grey_legend[0]] = " " * left + "   ".join(
+                    f"    {s[3]}" for s in self.series if s[3])
+        self.unframed = "\n".join(s.translate(NO_BOX).rstrip() for s in lines) if framed or self.series else out
+        return out
+
+    def _vectors(self, row, left, w, h, fx, fy, W, H, yat, xat, legend):
+        """Series as polylines for the page to draw, in fractions of a box that runs from the
+        middle of the y axis column to the right edge, and from the top row to the middle of
+        the x axis row. Series are told apart by dash pattern, not glyph."""
+        bw, bh = w + 0.5, h + 0.5
+        series = []
+        for i, (kind, x, y, _, _) in enumerate(self.series):
+            px = (0.5 + fx(x) / W * w) / bw
+            py = (fy(y) / H * h) / bh
+            step = max(1, len(px) // 4000)           # plenty for any screen
+            pts = [None if not (np.isfinite(a) and np.isfinite(b)) else [round(float(a), 5), round(float(b), 5)]
+                   for a, b in zip(px[::step], py[::step])]
+            series.append(dict(kind=kind, style=i % DASHES, points=pts))
+        clip = [0.5 / bw, 0, 1, h / bh]
+        out = [dict(row=row, col=left - 0.5, w=bw, h=bh, frame="axes", clip=clip, series=series,
+                    ticks=dict(left=[(r + 0.5) / bh for r in yat], bottom=[(c + 1) / bw for c in xat]))]
+        if legend:
+            for i, col in legend[1]:
+                kind = self.series[i][0]
+                pts = [[0.5, 0.5]] if kind == "scatter" else [[0.05, 0.5], [0.95, 0.5]]
+                out.append(dict(row=legend[0], col=col, w=3, h=1, frame="none", clip=[0, 0, 1, 1], ticks={},
+                                series=[dict(kind=kind, style=i % DASHES, points=pts)]))
         return out

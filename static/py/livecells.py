@@ -18,6 +18,17 @@ if "fcntl" not in sys.modules:
         _f.flock = _f.lockf = _f.fcntl = lambda *a, **k: 0
         sys.modules["fcntl"] = _f
 
+# Browsers coarsen the clock (0.1-1 ms), so short timings come out as exactly 0 and
+# Nengo's optimizer divides by them. Make perf_counter strictly increasing instead.
+if sys.platform == "emscripten":
+    import time
+
+    def _perf_counter(_real=time.perf_counter, _last=[0.0]):
+        _last[0] = max(_real(), _last[0] + 1e-9)
+        return _last[0]
+
+    time.perf_counter = _perf_counter
+
 _cells, _ns, _now = [], {}, {}
 
 
@@ -48,8 +59,18 @@ def checkbox(name, default=False):
     return _control("checkbox", name, default, on_release=False)
 
 
-def plot(**kw):
-    """New axes, sized from the cell's cols/rows unless given."""
+def plot(share=None, **kw):
+    """New axes, sized from the cell's cols/rows unless given.
+
+    sharex=ax / sharey=ax match another plot's limits; share=ax does both. Plots sharing x
+    are stacked with aligned plot areas, and only the bottom one labels its x ticks.
+    """
+    if share is not None:
+        kw.setdefault("sharex", share)
+        kw.setdefault("sharey", share)
+    for key in ("sharex", "sharey"):
+        if kw.get(key) is not None and not any(kw[key] is a for a in _now["axes"]):
+            raise ValueError(f"{key} must be a plot made earlier in the same cell")
     ax = asciiplot.Axes(**{"cols": _now["cols"], "rows": _now["rows"], "detail": _now["detail"], **kw})
     _now["axes"].append(ax)
     return ax
